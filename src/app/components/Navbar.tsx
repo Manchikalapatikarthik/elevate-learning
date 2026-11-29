@@ -7,6 +7,7 @@ import { ArrowUpRight, LogOut, Menu, Timer, UserCircle, X } from "lucide-react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { auth } from "../../firebase";
 import { signOutStudent } from "../../lib/studentAuth";
+import StudyLamp from "./StudyLamp";
 
 const navLinks = [
   { label: "Notes", href: "/notes" },
@@ -16,9 +17,9 @@ const navLinks = [
   { label: "Contact", href: "/contact" },
 ];
 
-const focus = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#AD493A]";
-const iconButton = `relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-[#22241F] transition-colors hover:bg-[#EDE7DB] hover:text-[#AD493A] ${focus}`;
-const menuLink = `flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm text-[#22241F] transition-colors hover:bg-[#EDE7DB] hover:text-[#AD493A] ${focus}`;
+const focus = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-terracotta";
+const iconButton = `relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-ink transition-colors hover:bg-desk-hover hover:text-terracotta ${focus}`;
+const menuLink = `flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm text-ink transition-colors hover:bg-desk-hover hover:text-terracotta ${focus}`;
 
 function Avatar({ user }: { user: User | null }) {
   if (!user) return <UserCircle size={26} strokeWidth={1.7} aria-hidden="true" />;
@@ -29,7 +30,7 @@ function Avatar({ user }: { user: User | null }) {
       <img src={user.photoURL} alt="" width={30} height={30} referrerPolicy="no-referrer" className="h-[30px] w-[30px] rounded-full object-cover" />
     );
   }
-  return <span aria-hidden="true" className="flex h-[30px] w-[30px] items-center justify-center rounded-full border border-[#AD493A] bg-[#F6F3EA] text-sm font-semibold text-[#AD493A]">{(user.displayName || user.email || "U").charAt(0).toUpperCase()}</span>;
+  return <span aria-hidden="true" className="flex h-[30px] w-[30px] items-center justify-center rounded-full border border-terracotta bg-paper text-sm font-semibold text-terracotta">{(user.displayName || user.email || "U").charAt(0).toUpperCase()}</span>;
 }
 
 export default function Navbar() {
@@ -120,47 +121,48 @@ export default function Navbar() {
   function accountContent() {
     return (
       <>
-        {!authReady ? <p className="px-3 py-3 text-sm text-[#6B6A61]" role="status">Checking account…</p> : user ? (
+        {!authReady ? <p className="px-3 py-3 text-sm text-graphite" role="status">Checking account…</p> : user ? (
           <>
-            <div className="mb-1 flex items-center gap-3 border-b border-[#DCD8CE] px-3 py-3">
+            <div className="mb-1 flex items-center gap-3 border-b border-pencil px-3 py-3">
               <Avatar user={user} />
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold">{user.displayName || "ELEVIT Student"}</p>
-                <p className="truncate text-xs text-[#6B6A61]">{user.email}</p>
+                <p className="truncate text-xs text-graphite">{user.email}</p>
               </div>
             </div>
             <Link href="/dashboard" onClick={closeMenus} className={menuLink}>My Dashboard <ArrowUpRight size={16} aria-hidden="true" /></Link>
             <button type="button" onClick={handleSignOut} disabled={signingOut} className={`${menuLink} disabled:opacity-50`}>
               {signingOut ? "Signing out…" : "Sign Out"}<LogOut size={16} aria-hidden="true" />
             </button>
-            {signOutError && <p role="alert" className="px-3 py-2 text-xs text-[#AD493A]">{signOutError}</p>}
+            {signOutError && <p role="alert" className="px-3 py-2 text-xs text-terracotta">{signOutError}</p>}
           </>
         ) : (
           <Link href="/login" onClick={closeMenus} className={menuLink}>Sign In <ArrowUpRight size={16} aria-hidden="true" /></Link>
         )}
-        <button type="button" onClick={openContribute} className={`${menuLink} border-t border-[#DCD8CE]`}>Contribute <ArrowUpRight size={16} aria-hidden="true" /></button>
+        <button type="button" onClick={openContribute} className={`${menuLink} border-t border-pencil`}>Contribute <ArrowUpRight size={16} aria-hidden="true" /></button>
       </>
     );
   }
 
   return (
-    <nav ref={navRef} aria-label="Main navigation" className="fixed inset-x-0 top-0 z-[50] border-b border-[#DCD8CE] bg-[#F6F3EA] text-[#22241F]">
+    <nav ref={navRef} aria-label="Main navigation" className="fixed inset-x-0 top-0 z-[50] border-b border-pencil bg-paper text-ink">
       <div className="mx-auto grid h-[76px] max-w-[1440px] grid-cols-[1fr_auto] items-center px-5 sm:px-10 lg:grid-cols-[1fr_auto_1fr] lg:px-16">
-        <Link href="/" aria-label="ELEVIT home" onClick={closeMenus} className={`inline-flex min-h-11 w-fit items-center text-[28px] font-extrabold leading-none tracking-[-0.06em] text-[#AD493A] sm:text-[32px] ${focus}`}>
+        <Link href="/" aria-label="ELEVIT home" onClick={closeMenus} className={`inline-flex min-h-11 w-fit items-center text-[28px] font-extrabold leading-none tracking-[-0.06em] text-terracotta sm:text-[32px] ${focus}`}>
           ELEVIT.
         </Link>
 
         <div className="hidden items-center gap-7 lg:flex xl:gap-9" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
           {navLinks.map(({ label, href }) => (
-            <Link key={href} href={href} onClick={closeMenus} aria-current={isActive(href) ? "page" : undefined} className={`group relative inline-flex min-h-11 items-center whitespace-nowrap text-[17px] font-medium transition-colors hover:text-[#AD493A] ${isActive(href) ? "text-[#AD493A]" : "text-[#22241F]"} ${focus}`}>
+            <Link key={href} href={href} onClick={closeMenus} aria-current={isActive(href) ? "page" : undefined} className={`group relative inline-flex min-h-11 items-center whitespace-nowrap text-[17px] font-medium transition-colors hover:text-terracotta ${isActive(href) ? "text-terracotta" : "text-ink"} ${focus}`}>
               {label}
-              <span aria-hidden="true" className={`absolute inset-x-0 bottom-1 h-px origin-left bg-[#AD493A] motion-safe:transition-transform motion-safe:duration-200 ${isActive(href) ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100 group-focus-visible:scale-x-100"}`} />
+              <span aria-hidden="true" className={`absolute inset-x-0 bottom-1 h-px origin-left bg-desk-accent-fill motion-safe:transition-transform motion-safe:duration-200 ${isActive(href) ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100 group-focus-visible:scale-x-100"}`} />
             </Link>
           ))}
         </div>
 
         <div className="flex items-center justify-end gap-1 sm:gap-2">
-          <Link href="/study-timer" aria-label="Study Timer" title="Study Timer" aria-current={isActive("/study-timer") ? "page" : undefined} onClick={closeMenus} className={`${iconButton} ${isActive("/study-timer") ? "!text-[#AD493A]" : ""}`}>
+          <StudyLamp variant="compact" />
+          <Link href="/study-timer" aria-label="Study Timer" title="Study Timer" aria-current={isActive("/study-timer") ? "page" : undefined} onClick={closeMenus} className={`${iconButton} ${isActive("/study-timer") ? "!text-terracotta" : ""}`}>
             <Timer size={25} strokeWidth={1.8} aria-hidden="true" />
           </Link>
 
@@ -168,7 +170,7 @@ export default function Navbar() {
             <button ref={accountButton} type="button" onClick={() => { setProfileOpen(!profileOpen); setMobileOpen(false); }} aria-label="Account" title="Account" aria-expanded={profileOpen} aria-controls={profileId} className={iconButton}>
               <Avatar user={user} />
             </button>
-            <div id={profileId} hidden={!profileOpen} className="absolute right-0 top-[calc(100%+12px)] w-72 max-w-[calc(100vw-2rem)] border border-[#DCD8CE] bg-[#F6F3EA] p-2 shadow-lg">
+            <div id={profileId} hidden={!profileOpen} className="absolute right-0 top-[calc(100%+12px)] w-72 max-w-[calc(100vw-2rem)] border border-pencil bg-paper p-2 shadow-lg">
               {accountContent()}
             </div>
           </div>
@@ -179,13 +181,13 @@ export default function Navbar() {
         </div>
       </div>
 
-      <div id={mobileId} hidden={!mobileOpen} className="max-h-[calc(100dvh-76px)] overflow-y-auto overscroll-contain border-t border-[#DCD8CE] bg-[#F6F3EA] px-5 pb-5 pt-2 sm:px-10 lg:hidden">
+      <div id={mobileId} hidden={!mobileOpen} className="max-h-[calc(100dvh-76px)] overflow-y-auto overscroll-contain border-t border-pencil bg-paper px-5 pb-5 pt-2 sm:px-10 lg:hidden">
         {[{ label: "Home", href: "/" }, ...navLinks].map(({ label, href }) => (
-          <Link key={href} href={href} aria-current={isActive(href) ? "page" : undefined} onClick={closeMenus} className={`group flex min-h-14 items-center justify-between border-b border-[#DCD8CE] py-3 text-xl hover:text-[#AD493A] ${isActive(href) ? "text-[#AD493A]" : "text-[#22241F]"} ${focus}`} style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
-            {label}<ArrowUpRight size={18} aria-hidden="true" className="text-[#AD493A] motion-safe:transition-transform motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5" />
+          <Link key={href} href={href} aria-current={isActive(href) ? "page" : undefined} onClick={closeMenus} className={`group flex min-h-14 items-center justify-between border-b border-pencil py-3 text-xl hover:text-terracotta ${isActive(href) ? "text-terracotta" : "text-ink"} ${focus}`} style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
+            {label}<ArrowUpRight size={18} aria-hidden="true" className="text-terracotta motion-safe:transition-transform motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5" />
           </Link>
         ))}
-        <div className="mt-4 border border-[#DCD8CE] p-2">
+        <div className="mt-4 border border-pencil p-2">
           {accountContent()}
         </div>
       </div>

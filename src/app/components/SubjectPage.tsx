@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import Navbar from "./Navbar";
+import Footer from "./Footer";
 
 /* ==========================================
    TYPES
@@ -647,34 +648,7 @@ export default function SubjectPage({
           FOOTER
       ========================================== */}
 
-      <footer className="border-t border-pencil">
-
-        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-4 px-5 py-7 sm:px-10 lg:px-12">
-
-          <Link
-            href="/"
-            className="elevit-brand inline-flex min-h-11 items-center text-2xl text-terracotta"
-          >
-
-            ELEVIT.
-
-          </Link>
-
-          <p className="text-xs text-graphite">
-
-            Built by a student, for students.
-
-          </p>
-
-          <p className="text-xs text-graphite">
-
-            Learn. Build. Grow.
-
-          </p>
-
-        </div>
-
-      </footer>
+      <Footer />
 
     </main>
 

@@ -18,14 +18,25 @@ import {
   notesCatalog,
   type NoteSubject,
 } from "../../lib/notesCatalog";
+import Footer from "../components/Footer";
 
 /* ==========================================
    ACTUAL HANDWRITTEN NOTE PREVIEWS
 ========================================== */
 
 const NOTE_PREVIEWS: Record<string, string> = {
-  "/notes/signals-and-systems":
-    "/notes/signals-and-systems/Notes1/1.jpg",
+  "/notes/electrical-technology": "/notes/electrical-technology/Notes1/1.jpg",
+  "/notes/electronic-devices": "/notes/electronic-devices/Notes1/1.jpg",
+  "/notes/chemistry": "/notes/chemistry/Notes1/1.jpg",
+  "/notes/electrical-circuits-and-network-analysis": "/notes/electrical-circuits-and-network-analysis/Notes1/1.jpg",
+  "/notes/signals-and-systems": "/notes/signals-and-systems/Notes1/1.jpg",
+  "/notes/electromagnetic-field-theory": "/notes/electromagnetic-field-theory/Notes1/1.jpg",
+  "/notes/analog-integrated-circuits": "/notes/anolog-integrated-circuit/Notes1/1.jpg",
+  "/notes/smart-antenna-systems": "/notes/smart-antenna-systems/unit-1/1-01.jpg",
+  "/notes/cmos-vlsi-design": "/notes/cmos-vlsi-design/unit-1/1.jpg",
+  "/notes/control-systems": "/notes/control-systems/unit-1/1.jpg",
+  "/notes/microprocessor-and-microcontroller": "/notes/microprocessor-and-microcontroller/Notes1/1.jpg",
+  "/notes/computer-networks": "/notes/computer-networks/unit-1/1.jpg"
 };
 
 /* ==========================================
@@ -91,7 +102,7 @@ function NotePreview({
 
       {src && !failed && (
         <div className="mx-auto mb-7 w-full max-w-[280px] motion-safe:rotate-[-4deg]">
-          <div className="relative aspect-[3/4] w-full overflow-hidden border border-[#DCD8CE] bg-[#FFFDF7] shadow-[5px_7px_0_#E5DFD2]">
+          <div className="relative aspect-[3/4] w-full overflow-hidden border border-pencil bg-ivory shadow-[5px_7px_0_#E5DFD2]">
             <Image
               src={src}
               alt={`Handwritten notes preview for ${subject.name}`}
@@ -109,7 +120,7 @@ function NotePreview({
         {subject.name}
       </p>
 
-      <p className="mt-3 flex items-center gap-2 text-sm text-[#6B6A61]">
+      <p className="mt-3 flex items-center gap-2 text-sm text-graphite">
         {subject.route ? (
           <>
             <BookOpen
@@ -276,7 +287,7 @@ export default function NotesPage() {
             PAGE HEADER
         ========================================== */}
 
-        <header className="border-b border-[#DCD8CE] pb-8 sm:pb-12">
+        <header className="border-b border-pencil pb-8 sm:pb-12">
 
           <div className="flex flex-wrap justify-between gap-2">
 
@@ -290,7 +301,7 @@ export default function NotesPage() {
 
           </div>
 
-          <h1 className="font-editorial my-4 text-[clamp(4.5rem,14vw,11rem)] font-bold leading-[0.95] tracking-[-0.07em] text-[#AD493A]">
+          <h1 className="font-editorial my-4 text-[clamp(4.5rem,14vw,11rem)] font-bold leading-[0.95] tracking-[-0.07em] text-terracotta">
             Notes.
           </h1>
 
@@ -303,7 +314,7 @@ export default function NotesPage() {
                 Shared freely.
               </h2>
 
-              <p className="mt-3 max-w-2xl text-sm leading-7 text-[#6B6A61] sm:text-base">
+              <p className="mt-3 max-w-2xl text-sm leading-7 text-graphite sm:text-base">
                 Explore your engineering curriculum,
                 access handwritten study notes and
                 build a stronger understanding
@@ -328,7 +339,7 @@ export default function NotesPage() {
 
         <section
           aria-label="Subject filters"
-          className="grid gap-4 border-b border-[#DCD8CE] py-6 md:grid-cols-[1fr_auto] md:items-end"
+          className="grid gap-4 border-b border-pencil py-6 md:grid-cols-[1fr_auto] md:items-end"
         >
 
           <div>
@@ -340,11 +351,11 @@ export default function NotesPage() {
               Find your subject
             </label>
 
-            <div className="flex min-h-12 items-center gap-3 border border-[#6B6A61] bg-[#FFFDF7] px-3 focus-within:border-[#AD493A] focus-within:ring-2 focus-within:ring-[#AD493A]">
+            <div className="flex min-h-12 items-center gap-3 border border-graphite bg-ivory px-3 focus-within:border-terracotta focus-within:ring-2 focus-within:ring-terracotta">
 
               <Search
                 size={20}
-                className="shrink-0 text-[#6B6A61]"
+                className="shrink-0 text-graphite"
                 aria-hidden="true"
               />
 
@@ -358,7 +369,7 @@ export default function NotesPage() {
                   )
                 }
                 placeholder="Search subjects or abbreviations..."
-                className="min-h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-[#6B6A61]"
+                className="min-h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-graphite"
               />
 
               {searchQuery && (
@@ -368,7 +379,7 @@ export default function NotesPage() {
                     changeSearch("")
                   }
                   aria-label="Clear search"
-                  className="flex h-11 w-11 shrink-0 items-center justify-center hover:text-[#AD493A]"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center hover:text-terracotta"
                 >
                   <X size={19} />
                 </button>
@@ -425,7 +436,7 @@ export default function NotesPage() {
 
             <p
               role="status"
-              className="text-sm text-[#6B6A61]"
+              className="text-sm text-graphite"
             >
               {filtered.length}{" "}
 
@@ -448,13 +459,13 @@ export default function NotesPage() {
 
           {filtered.length === 0 ? (
 
-            <div className="border-y border-[#DCD8CE] py-14">
+            <div className="border-y border-pencil py-14">
 
               <h3 className="font-editorial text-3xl font-bold">
                 No subjects found.
               </h3>
 
-              <p className="mt-3 text-[#6B6A61]">
+              <p className="mt-3 text-graphite">
                 Try another keyword or
                 clear the filters.
               </p>
@@ -481,7 +492,7 @@ export default function NotesPage() {
                 }
               >
 
-                <ul className="border-t border-[#DCD8CE]">
+                <ul className="border-t border-pencil">
 
                   {filtered.map((subject) => {
 
@@ -492,7 +503,7 @@ export default function NotesPage() {
                       accentFor(subject);
 
                     const row =
-                      "group flex min-h-[64px] w-full items-center justify-between gap-3 border-b border-[#DCD8CE] py-4 text-left sm:min-h-[78px]";
+                      "group flex min-h-[64px] w-full items-center justify-between gap-3 border-b border-pencil py-4 text-left sm:min-h-[78px]";
 
                     return (
 
@@ -538,7 +549,7 @@ export default function NotesPage() {
                             <ArrowUpRight
                               aria-hidden="true"
                               size={23}
-                              className="shrink-0 text-[#AD493A] lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-visible:opacity-100 motion-safe:transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-hover:-translate-y-1"
+                              className="shrink-0 text-terracotta lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-visible:opacity-100 motion-safe:transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-hover:-translate-y-1"
                             />
 
                           </Link>
@@ -549,7 +560,7 @@ export default function NotesPage() {
 
                           <div className={row}>
 
-                            <span className="font-editorial text-[clamp(1.35rem,3.2vw,2.55rem)] font-medium leading-[1.18] tracking-[-0.035em] text-[#6B6A61]">
+                            <span className="font-editorial text-[clamp(1.35rem,3.2vw,2.55rem)] font-medium leading-[1.18] tracking-[-0.035em] text-graphite">
 
                               {subject.name}
 
@@ -562,7 +573,7 @@ export default function NotesPage() {
 
                             <span
                               aria-hidden="true"
-                              className="shrink-0 text-right text-[11px] text-[#6B6A61] lg:opacity-0 lg:group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+                              className="shrink-0 text-right text-[11px] text-graphite lg:opacity-0 lg:group-hover:opacity-100 [@media(hover:none)]:opacity-100"
                             >
                               Coming soon
                             </span>
@@ -611,7 +622,7 @@ export default function NotesPage() {
 
         <section
           aria-labelledby="study-resources"
-          className="border-t border-[#DCD8CE] py-12 sm:py-16"
+          className="border-t border-pencil py-12 sm:py-16"
         >
 
           <p className="elevit-label mb-3">
@@ -625,7 +636,7 @@ export default function NotesPage() {
             Engineering Notes and Study Materials
           </h2>
 
-          <p className="mt-4 max-w-3xl leading-7 text-[#6B6A61]">
+          <p className="mt-4 max-w-3xl leading-7 text-graphite">
             ELEVIT is a learning platform
             offering engineering notes and
             study materials for students.
@@ -642,7 +653,7 @@ export default function NotesPage() {
             Engineering Notes
           </h3>
 
-          <p className="mt-3 max-w-3xl leading-7 text-[#6B6A61]">
+          <p className="mt-3 max-w-3xl leading-7 text-graphite">
 
             Find study resources covering{" "}
 
@@ -669,14 +680,14 @@ export default function NotesPage() {
 
                 <Link
                   href={item.route!}
-                  className="group flex min-h-11 items-center justify-between gap-3 border-b border-[#DCD8CE] py-3 text-sm hover:text-[#AD493A]"
+                  className="group flex min-h-11 items-center justify-between gap-3 border-b border-pencil py-3 text-sm hover:text-terracotta"
                 >
 
                   {item.name} Notes
 
                   <ArrowUpRight
                     size={16}
-                    className="shrink-0 text-[#AD493A] motion-safe:transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-hover:-translate-y-1"
+                    className="shrink-0 text-terracotta motion-safe:transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-hover:-translate-y-1"
                     aria-hidden="true"
                   />
 
@@ -694,28 +705,7 @@ export default function NotesPage() {
             FOOTER
         ========================================== */}
 
-        <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-[#DCD8CE] py-8">
-
-          <div>
-
-            <Link
-              href="/"
-              className="elevit-brand inline-flex min-h-11 items-center text-2xl text-[#AD493A]"
-            >
-              ELEVIT.
-            </Link>
-
-            <p className="text-sm text-[#6B6A61]">
-              by Elevate Orbit · Learn. Build. Grow.
-            </p>
-
-          </div>
-
-          <p className="text-xs text-[#6B6A61]">
-            Learning resources for curious minds.
-          </p>
-
-        </footer>
+        <Footer />
 
       </div>
 

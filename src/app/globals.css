@@ -528,3 +528,202 @@ body:has(.elevit-paper)
     animation-iteration-count: 1 !important;
   }
 }
+
+
+/* ==========================================
+   ELEVIT STUDY LAMP THEME — START
+========================================== */
+
+/* LIGHT MODE */
+
+:root {
+  color-scheme: light;
+
+  --desk-hover: #EDE7DB;
+  --desk-muted: #EEEAE0;
+  --desk-warm: #E8E2D5;
+  --desk-green: #E9EEE5;
+  --desk-alert: #F3E4DD;
+  --desk-note: #FFE9A3;
+  --desk-rule: #B9B2A4;
+  --desk-decoration: #E3DED2;
+
+  --desk-ink-fill: #22241F;
+  --desk-accent-fill: #AD493A;
+  --desk-accent-hover: #87382C;
+}
+
+/* DARK MODE */
+
+html[data-elevit-theme="dark"] {
+  color-scheme: dark;
+
+  --elevit-paper: #1E211F;
+  --elevit-ivory: #292D28;
+  --elevit-ink: #EDE8DB;
+  --elevit-graphite: #B8B5A8;
+  --elevit-accent: #E69980;
+  --elevit-pencil: #45483F;
+  --elevit-sage: #9DB79C;
+
+  /* CATEGORY ACCENTS */
+
+  --elevit-notes: #8BAEDD;
+  --elevit-journal: #B5A0CD;
+  --elevit-projects: #9DB79C;
+  --elevit-media: #E69980;
+  --elevit-careers: #D8B47B;
+  --elevit-resources: #83C2C2;
+
+  /* SUPPORTING SURFACES */
+
+  --desk-hover: #343A32;
+  --desk-muted: #30352F;
+  --desk-warm: #383B32;
+  --desk-green: #29392F;
+  --desk-alert: #422E29;
+  --desk-note: #3D3929;
+  --desk-rule: #6D7367;
+  --desk-decoration: #30352F;
+
+  /* SOLID BUTTONS KEEP WHITE TEXT READABLE */
+
+  --desk-ink-fill: #383D35;
+  --desk-accent-fill: #AD493A;
+  --desk-accent-hover: #913C30;
+}
+
+/* TAILWIND SUPPORTING TOKENS */
+
+@theme inline {
+  --color-desk-hover: var(--desk-hover);
+  --color-desk-muted: var(--desk-muted);
+  --color-desk-warm: var(--desk-warm);
+  --color-desk-green: var(--desk-green);
+  --color-desk-alert: var(--desk-alert);
+  --color-desk-note: var(--desk-note);
+  --color-desk-rule: var(--desk-rule);
+  --color-desk-decoration: var(--desk-decoration);
+
+  --color-desk-ink-fill: var(--desk-ink-fill);
+  --color-desk-accent-fill: var(--desk-accent-fill);
+  --color-desk-accent-hover: var(--desk-accent-hover);
+}
+
+/* PRIMARY BUTTON CONTRAST */
+
+.elevit-primary {
+  background-color: var(--desk-accent-fill);
+  border-color: var(--desk-accent-fill);
+  color: #FFFFFF;
+}
+
+.elevit-primary:hover {
+  background-color: var(--desk-accent-hover);
+  border-color: var(--desk-accent-hover);
+}
+
+/* DARK MODE SELECTION */
+
+html[data-elevit-theme="dark"]
+.elevit-paper ::selection {
+  background: #E69980;
+  color: #1E211F;
+}
+
+/* DARK MODE SCROLLBAR */
+
+html[data-elevit-theme="dark"]::-webkit-scrollbar-thumb,
+html[data-elevit-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: #5D655A;
+}
+
+html[data-elevit-theme="dark"]::-webkit-scrollbar-thumb:hover,
+html[data-elevit-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: var(--elevit-accent);
+}
+
+/* SMOOTH TRANSITIONS ONLY WHILE SWITCHING */
+
+@media (prefers-reduced-motion: no-preference) {
+
+  html[data-elevit-theme-changing],
+  html[data-elevit-theme-changing] body,
+  html[data-elevit-theme-changing] .elevit-paper,
+  html[data-elevit-theme-changing] .elevit-paper-card,
+  html[data-elevit-theme-changing] nav,
+  html[data-elevit-theme-changing] footer,
+  html[data-elevit-theme-changing]
+    .elevit-paper :where(
+      [class*="bg-paper"],
+      [class*="bg-ivory"],
+      [class*="bg-desk-"],
+      [class*="border-pencil"],
+      [class*="text-ink"],
+      [class*="text-graphite"],
+      [class*="text-terracotta"]
+    ) {
+    transition-property:
+      background-color,
+      color,
+      border-color;
+
+    transition-duration: 550ms;
+    transition-timing-function: ease;
+  }
+
+}
+
+/* ELEVIT STUDY LAMP THEME — END */
+
+
+
+/* ELEVIT NIGHT THEME FIX */
+
+html[data-elevit-theme="dark"] {
+  color-scheme: dark;
+
+  --elevit-paper: #1E211F;
+  --elevit-ivory: #292D28;
+  --elevit-ink: #EDE8DB;
+  --elevit-graphite: #B8B5A8;
+  --elevit-accent: #E69980;
+  --elevit-pencil: #45483F;
+  --elevit-sage: #9DB79C;
+
+  --desk-hover: #343A32;
+  --desk-muted: #30352F;
+  --desk-warm: #383B32;
+  --desk-green: #29392F;
+  --desk-alert: #422E29;
+  --desk-rule: #6D7367;
+  --desk-decoration: #30352F;
+}
+
+html[data-elevit-theme="dark"]:has(.elevit-paper),
+html[data-elevit-theme="dark"] body:has(.elevit-paper),
+html[data-elevit-theme="dark"] .elevit-paper {
+  background-color: var(--elevit-paper);
+  color: var(--elevit-ink);
+}
+
+nav[aria-label="Main navigation"],
+footer[aria-label="ELEVIT site footer"] {
+  background-color: var(--elevit-paper);
+  color: var(--elevit-ink);
+  border-color: var(--elevit-pencil);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .elevit-paper,
+  nav[aria-label="Main navigation"],
+  footer[aria-label="ELEVIT site footer"] {
+    transition:
+      background-color 550ms ease,
+      color 550ms ease,
+      border-color 550ms ease;
+  }
+}
+
+/* END ELEVIT NIGHT THEME FIX */
+

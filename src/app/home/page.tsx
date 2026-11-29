@@ -5,6 +5,8 @@ import Link from "next/link";
 import { ArrowUpRight, ArrowRight, Search, X, BookOpen, Newspaper, Cpu, Video, Briefcase, FolderOpen } from "lucide-react";
 import Navbar from "../components/Navbar";
 import { notesCatalog } from "../../lib/notesCatalog";
+import Footer from "../components/Footer";
+import StudyLamp from "../components/StudyLamp";
 
 const INTRO_SESSION_KEY = "elevateOrbitIntroPlayedThisSession";
 const INTRO_DURATION = 4000; // milliseconds; all stages scale with this value
@@ -21,8 +23,8 @@ const LETTERS = [
 ];
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (v: number) => { const p = clamp(v); return p * p * (3 - 2 * p); };
-const focus = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#AD493A]";
-const linkStyle = `group inline-flex min-h-11 items-center gap-2 font-semibold underline decoration-[#DCD8CE] underline-offset-8 hover:decoration-[#AD493A] ${focus}`;
+const focus = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-terracotta";
+const linkStyle = `group inline-flex min-h-11 items-center gap-2 font-semibold underline decoration-pencil underline-offset-8 hover:decoration-terracotta ${focus}`;
 const ecosystem = [
   { name: "ELEVIT Notes", title: "Study notes", description: "Semester-wise engineering notes, handwritten resources and exam preparation materials.", href: "/notes", icon: BookOpen, color: "#3566A2" },
   { name: "ELEVIT Insights", title: "The Journal", description: "Engineering blogs, research articles, technology trends and innovation insights.", href: "/blog", icon: Newspaper, color: "#795F91" },
@@ -31,10 +33,7 @@ const ecosystem = [
   { name: "ELEVIT Careers", title: "Careers", description: "Placement preparation, interview guidance and career roadmaps.", status: "Coming soon", icon: Briefcase, color: "#936B38" },
   { name: "ELEVIT Resources", title: "Student resources", description: "PDFs, cheat sheets, study materials and productivity resources.", href: "/notes", icon: FolderOpen, color: "#397B7C" },
 ];
-const footerGroups = [
-  { title: "Explore", links: [["About ELEVIT", "/about"], ["Notes", "/notes"], ["Journal", "/blog"], ["Projects", "/projects"], ["Study Timer", "/study-timer"]] },
-  { title: "Legal & support", links: [["Privacy Policy", "/privacy-policy"], ["Terms & Conditions", "/terms"], ["Disclaimer", "/disclaimer"], ["Contact Us", "/contact"], ["Admin Login", "/admin/login"]] },
-];
+
 
 export default function Home() {
   const [intro, setIntro] = useState<"checking" | "playing" | "done">("checking");
@@ -278,7 +277,7 @@ export default function Home() {
         <div aria-hidden="true" className="elevit-opening-cover fixed inset-0 z-[1000]" style={{ backgroundColor: PAPER, opacity: coverOpacity }} />
       )}
       {introPlaying && (
-        <button type="button" onClick={finishIntro} className={`fixed bottom-6 right-6 z-[1002] min-h-11 border border-[#DCD8CE] bg-[#F6F3EA] px-4 text-sm text-[#22241F] ${focus}`}>
+        <button type="button" onClick={finishIntro} className={`fixed bottom-6 right-6 z-[1002] min-h-11 border border-pencil bg-paper px-4 text-sm text-ink ${focus}`}>
           Skip intro <span aria-hidden="true">→</span>
         </button>
       )}
@@ -288,8 +287,8 @@ export default function Home() {
         <Navbar />
 
         <div className="mx-auto max-w-[1440px] px-5 sm:px-10 lg:px-16">
-          <section className="border-b border-[#DCD8CE] pb-12 pt-28 sm:pb-16 sm:pt-32" aria-labelledby="elevit-title">
-            <div className="flex items-center justify-between gap-4 text-xs font-semibold uppercase tracking-[0.12em] text-[#6B6A61]">
+          <section className="border-b border-pencil pb-12 pt-28 sm:pb-16 sm:pt-32" aria-labelledby="elevit-title">
+            <div className="flex items-center justify-between gap-4 text-xs font-semibold uppercase tracking-[0.12em] text-graphite">
               <span>An independent student initiative</span>
               <span className="hidden sm:inline">The Study Desk / 01</span>
             </div>
@@ -323,72 +322,70 @@ export default function Home() {
                 Things I learn.<br />Things I build.<br />Things I share.
               </h2>
               <div className="max-w-lg">
-                <p className="text-base leading-7 text-[#6B6A61] sm:text-lg">A little corner of the internet for curious engineering students. Free handwritten notes, practical projects, research, innovation, careers, AI tools and technology — all in one place.</p>
+                <p className="text-base leading-7 text-graphite sm:text-lg">A little corner of the internet for curious engineering students. Free handwritten notes, practical projects, research, innovation, careers, AI tools and technology — all in one place.</p>
                 <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
                   <button type="button" onClick={goToNotes} className={linkStyle}>Explore notes <ArrowUpRight size={17} className="motion-safe:transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-hover:-translate-y-1" /></button>
                   <Link href="/blog" className={linkStyle}>Read the Journal <ArrowUpRight size={17} /></Link>
                 </div>
-              </div>
+              
+      <div className="mt-5 flex justify-center md:justify-end">
+        <StudyLamp variant="large" />
+      </div>
+    </div>
             </div>
 
             {/* Existing notes catalogue search, now inline instead of a floating overlay. */}
             <div className="mt-10 max-w-3xl sm:mt-14" onBlur={(event) => {
               if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setShowSuggestions(false);
             }}>
-              <label htmlFor="elevit-subject-search" className="mb-2 block text-xs font-semibold uppercase tracking-widest text-[#6B6A61]">Find your subject</label>
-              <form role="search" onSubmit={(event) => { event.preventDefault(); handleSearch(); }} className="flex min-h-14 items-center gap-2 border border-[#6B6A61] bg-[#FFFDF7] p-2 focus-within:border-[#AD493A] focus-within:ring-2 focus-within:ring-[#AD493A] focus-within:ring-offset-2 focus-within:ring-offset-[#F6F3EA]">
-                <Search aria-hidden="true" size={20} className="ml-2 shrink-0 text-[#6B6A61]" />
-                <input ref={searchInput} id="elevit-subject-search" type="search" value={searchQuery} onFocus={openSearch} onChange={(event) => { setSearchQuery(event.target.value); setSearchActive(true); setShowSuggestions(true); }} placeholder="Search subjects, notes, units…" autoComplete="off" aria-controls={showSuggestions ? suggestionsId : undefined} className="min-h-11 min-w-0 flex-1 bg-transparent px-1 text-base outline-none placeholder:text-[#6B6A61]" />
+              <label htmlFor="elevit-subject-search" className="mb-2 block text-xs font-semibold uppercase tracking-widest text-graphite">Find your subject</label>
+              <form role="search" onSubmit={(event) => { event.preventDefault(); handleSearch(); }} className="flex min-h-14 items-center gap-2 border border-graphite bg-ivory p-2 focus-within:border-terracotta focus-within:ring-2 focus-within:ring-terracotta focus-within:ring-offset-2 focus-within:ring-offset-paper">
+                <Search aria-hidden="true" size={20} className="ml-2 shrink-0 text-graphite" />
+                <input ref={searchInput} id="elevit-subject-search" type="search" value={searchQuery} onFocus={openSearch} onChange={(event) => { setSearchQuery(event.target.value); setSearchActive(true); setShowSuggestions(true); }} placeholder="Search subjects, notes, units…" autoComplete="off" aria-controls={showSuggestions ? suggestionsId : undefined} className="min-h-11 min-w-0 flex-1 bg-transparent px-1 text-base outline-none placeholder:text-graphite" />
                 {searchActive && <button type="button" onClick={closeSearch} aria-label="Close search" className={`flex h-11 w-11 shrink-0 items-center justify-center ${focus}`}><X size={19} /></button>}
-                <button type="submit" className={`flex min-h-11 shrink-0 items-center gap-2 bg-[#22241F] px-3 text-sm font-semibold text-white hover:bg-[#AD493A] sm:px-5 ${focus}`}><span>Search</span><ArrowRight size={16} className="hidden sm:block" /></button>
+                <button type="submit" className={`flex min-h-11 shrink-0 items-center gap-2 bg-desk-ink-fill px-3 text-sm font-semibold text-white hover:bg-desk-accent-fill sm:px-5 ${focus}`}><span>Search</span><ArrowRight size={16} className="hidden sm:block" /></button>
               </form>
               {searchActive && showSuggestions && (
-                <div id={suggestionsId} className="max-h-80 overflow-y-auto border-x border-b border-[#DCD8CE] bg-[#FFFDF7]">
-                  <p className="border-b border-[#DCD8CE] px-4 py-3 text-xs uppercase tracking-widest text-[#6B6A61]">{searchQuery.trim() ? "Matching content" : "Explore subjects"}</p>
+                <div id={suggestionsId} className="max-h-80 overflow-y-auto border-x border-b border-pencil bg-ivory">
+                  <p className="border-b border-pencil px-4 py-3 text-xs uppercase tracking-widest text-graphite">{searchQuery.trim() ? "Matching content" : "Explore subjects"}</p>
                   {searchSuggestions.length ? searchSuggestions.map((item) => (
-                    <button key={`${item.semester}-${item.name}`} type="button" onClick={() => handleSuggestionClick(item.name)} className={`group flex min-h-14 w-full items-center justify-between gap-3 border-b border-[#DCD8CE] px-4 py-3 text-left hover:bg-[#F6F3EA] ${focus}`}>
-                      <span><span className="block font-medium group-hover:text-[#AD493A]">{item.name}</span><span className="block text-xs text-[#6B6A61]">{item.semester}{item.route ? "" : " · Notes coming soon"}</span></span><ArrowUpRight size={18} className="shrink-0 text-[#AD493A]" />
+                    <button key={`${item.semester}-${item.name}`} type="button" onClick={() => handleSuggestionClick(item.name)} className={`group flex min-h-14 w-full items-center justify-between gap-3 border-b border-pencil px-4 py-3 text-left hover:bg-paper ${focus}`}>
+                      <span><span className="block font-medium group-hover:text-terracotta">{item.name}</span><span className="block text-xs text-graphite">{item.semester}{item.route ? "" : " · Notes coming soon"}</span></span><ArrowUpRight size={18} className="shrink-0 text-terracotta" />
                     </button>
-                  )) : <p role="status" className="p-4 text-sm text-[#6B6A61]">No matching content found. Try a subject name, abbreviation or semester.</p>}
+                  )) : <p role="status" className="p-4 text-sm text-graphite">No matching content found. Try a subject name, abbreviation or semester.</p>}
                 </div>
               )}
             </div>
-            <p className="mt-8 text-sm font-medium text-[#6B6A61]">Learn. <span className="text-[#AD493A]">Build.</span> Grow.</p>
+            <p className="mt-8 text-sm font-medium text-graphite">Learn. <span className="text-terracotta">Build.</span> Grow.</p>
           </section>
 
           <section className="py-12 sm:py-16" aria-labelledby="ecosystem-title">
             <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-              <div><p className="mb-2 text-xs font-semibold uppercase tracking-widest text-[#6B6A61]">02 / Explore the ecosystem</p><h2 id="ecosystem-title" className="text-4xl font-semibold tracking-[-0.055em] sm:text-6xl">Start anywhere.</h2></div>
-              <p className="max-w-sm text-sm leading-6 text-[#6B6A61]">A student-centered space for learning, innovation, research, projects and career development.</p>
+              <div><p className="mb-2 text-xs font-semibold uppercase tracking-widest text-graphite">02 / Explore the ecosystem</p><h2 id="ecosystem-title" className="text-4xl font-semibold tracking-[-0.055em] sm:text-6xl">Start anywhere.</h2></div>
+              <p className="max-w-sm text-sm leading-6 text-graphite">A student-centered space for learning, innovation, research, projects and career development.</p>
             </div>
-            <div className="border-t border-[#DCD8CE]">
+            <div className="border-t border-pencil">
               {ecosystem.map((item, index) => {
                 const Icon = item.icon;
-                const row = <><span className="flex items-center gap-3 text-xs text-[#6B6A61]"><span>{String(index + 1).padStart(2, "0")}</span><Icon size={19} aria-hidden="true" /></span><span><span className="block text-2xl font-semibold tracking-[-0.035em] transition-colors group-hover:text-[#AD493A] sm:text-4xl">{item.title}</span><span className="mt-1 block text-xs text-[#6B6A61]">{item.name}</span></span><span className="col-start-2 text-sm leading-6 text-[#6B6A61] md:col-start-auto">{item.description}{item.status && <span className="mt-1 block text-xs font-semibold uppercase tracking-wide">{item.status}</span>}</span>{item.href && <ArrowUpRight aria-hidden="true" size={25} className="col-start-3 row-start-1 text-[#AD493A] motion-safe:transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-hover:-translate-y-1 md:col-start-auto md:row-start-auto" />}</>;
-                const classes = `group grid min-h-24 grid-cols-[3.5rem_1fr_1.75rem] items-center gap-x-3 gap-y-2 border-b border-[#DCD8CE] px-1 py-5 md:grid-cols-[4rem_1.15fr_1fr_2rem] md:gap-6 ${focus}`;
+                const row = <><span className="flex items-center gap-3 text-xs text-graphite"><span>{String(index + 1).padStart(2, "0")}</span><Icon size={19} aria-hidden="true" /></span><span><span className="block text-2xl font-semibold tracking-[-0.035em] transition-colors group-hover:text-terracotta sm:text-4xl">{item.title}</span><span className="mt-1 block text-xs text-graphite">{item.name}</span></span><span className="col-start-2 text-sm leading-6 text-graphite md:col-start-auto">{item.description}{item.status && <span className="mt-1 block text-xs font-semibold uppercase tracking-wide">{item.status}</span>}</span>{item.href && <ArrowUpRight aria-hidden="true" size={25} className="col-start-3 row-start-1 text-terracotta motion-safe:transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-hover:-translate-y-1 md:col-start-auto md:row-start-auto" />}</>;
+                const classes = `group grid min-h-24 grid-cols-[3.5rem_1fr_1.75rem] items-center gap-x-3 gap-y-2 border-b border-pencil px-1 py-5 md:grid-cols-[4rem_1.15fr_1fr_2rem] md:gap-6 ${focus}`;
                 return item.href ? <Link key={item.name} href={item.href} className={classes} style={{ borderLeft: `3px solid ${item.color}`, paddingLeft: 12 }}>{row}</Link> : <div key={item.name} className={classes} style={{ borderLeft: `3px solid ${item.color}`, paddingLeft: 12 }}>{row}</div>;
               })}
             </div>
           </section>
 
-          <section className="grid gap-6 border-y border-[#DCD8CE] py-12 sm:py-16 md:grid-cols-[1.1fr_1fr] md:items-center" aria-labelledby="journal-feature">
-            <div><p className="mb-3 text-xs font-semibold uppercase tracking-widest text-[#6B6A61]">03 / From the Journal</p><h2 id="journal-feature" className="text-4xl font-semibold tracking-[-0.05em] sm:text-5xl">Why ESP32?</h2><p className="mt-3 text-lg leading-7 text-[#6B6A61]">The little board that makes student projects smarter.</p></div>
-            <div><p className="max-w-md leading-7 text-[#6B6A61]">Engineering beyond the classroom: concepts, embedded systems and ideas worth exploring.</p><Link href="/blog" className={`${linkStyle} mt-3`}>Explore the Journal <ArrowUpRight size={18} /></Link></div>
+          <section className="grid gap-6 border-y border-pencil py-12 sm:py-16 md:grid-cols-[1.1fr_1fr] md:items-center" aria-labelledby="journal-feature">
+            <div><p className="mb-3 text-xs font-semibold uppercase tracking-widest text-graphite">03 / From the Journal</p><h2 id="journal-feature" className="text-4xl font-semibold tracking-[-0.05em] sm:text-5xl">Why ESP32?</h2><p className="mt-3 text-lg leading-7 text-graphite">The little board that makes student projects smarter.</p></div>
+            <div><p className="max-w-md leading-7 text-graphite">Engineering beyond the classroom: concepts, embedded systems and ideas worth exploring.</p><Link href="/blog" className={`${linkStyle} mt-3`}>Explore the Journal <ArrowUpRight size={18} /></Link></div>
           </section>
 
           <section className="grid gap-5 py-12 sm:py-16 md:grid-cols-[1fr_1fr] md:items-center" aria-labelledby="about-elevit">
-            <div><p className="mb-3 text-xs font-semibold uppercase tracking-widest text-[#6B6A61]">04 / A note from the desk</p><h2 id="about-elevit" className="text-4xl font-semibold tracking-[-0.05em] sm:text-5xl">Built by a student,<br />for students.</h2></div>
-            <div><p className="max-w-md leading-7 text-[#6B6A61]">ELEVIT is an independent learning space for sharing what we learn, build and discover. Engineering should feel accessible, practical and worth exploring.</p><Link href="/about" className={`${linkStyle} mt-3`}>The story behind ELEVIT <ArrowUpRight size={18} /></Link></div>
+            <div><p className="mb-3 text-xs font-semibold uppercase tracking-widest text-graphite">04 / A note from the desk</p><h2 id="about-elevit" className="text-4xl font-semibold tracking-[-0.05em] sm:text-5xl">Built by a student,<br />for students.</h2></div>
+            <div><p className="max-w-md leading-7 text-graphite">ELEVIT is an independent learning space for sharing what we learn, build and discover. Engineering should feel accessible, practical and worth exploring.</p><Link href="/about" className={`${linkStyle} mt-3`}>The story behind ELEVIT <ArrowUpRight size={18} /></Link></div>
           </section>
 
           {/* Existing legal, admin, contribution and study timer links retained. */}
-          <footer className="border-t border-[#DCD8CE] py-10">
-            <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr]">
-              <div><Link href="/" className={`inline-flex min-h-11 items-center text-3xl font-extrabold tracking-tight text-[#AD493A] ${focus}`}>ELEVIT.</Link><p className="mt-3 max-w-xs text-sm leading-6 text-[#6B6A61]">A student-centered platform for engineering education, innovation, research and technology.</p><p className="mt-3 font-medium">Learn. Build. Grow.</p></div>
-              {footerGroups.map((group) => <div key={group.title}><h3 className="mb-2 text-xs font-semibold uppercase tracking-widest text-[#6B6A61]">{group.title}</h3><div className="flex flex-col items-start">{group.links.map(([label, href]) => <Link key={href} href={href} className={`inline-flex min-h-11 items-center text-sm hover:text-[#AD493A] ${focus}`}>{label}</Link>)}{group.title === "Legal & support" && <a href="mailto:elevateorbit.contribute@gmail.com" className={`inline-flex min-h-11 items-center text-sm hover:text-[#AD493A] ${focus}`}>Contributions <ArrowUpRight size={14} className="ml-1" /></a>}</div></div>)}
-            </div>
-            <div className="mt-8 flex flex-wrap justify-between gap-3 border-t border-[#DCD8CE] pt-6 text-xs text-[#6B6A61]"><p>© {new Date().getFullYear()} ELEVIT – Elevate Orbit. All rights reserved.</p><p>Built for curious minds and future innovators.</p></div>
-          </footer>
+          <Footer />
         </div>
       </main>
     </>

@@ -1,8 +1,16 @@
 
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+
 import { useRouter } from "next/navigation";
+
 import {
   Timer,
   Play,
@@ -16,26 +24,45 @@ import {
   BookOpen,
   Loader2,
   CalendarDays,
-  GraduationCap,
-  ChevronDown,
+  Maximize,
+  Minimize,
+  Trash2,
+  Volume2,
+  VolumeX,
+  Target,
+  ArrowRight,
 } from "lucide-react";
 
-import { onAuthStateChanged, User } from "firebase/auth";
 import {
-  addDoc,
+  onAuthStateChanged,
+  type User,
+} from "firebase/auth";
+
+import {
   collection,
+  doc,
   getDocs,
   orderBy,
   query,
   serverTimestamp,
+  setDoc,
 } from "firebase/firestore";
 
 import { auth, db } from "../../firebase";
-import Navbar from "../components/Navbar";
 
-/* =========================================================
+import Navbar from "../components/Navbar";
+import Footer from "../components/Footer";
+
+/* ==========================================
    TYPES
-========================================================= */
+========================================== */
+
+type Mode =
+  | "Pomodoro"
+  | "Deep Study"
+  | "Custom"
+  | "Short Break"
+  | "Long Break";
 
 type StudySession = {
   id: string;
@@ -45,38 +72,53 @@ type StudySession = {
   completedAt: string;
 };
 
-type WeeklyDay = {
-  day: string;
-  minutes: number;
-  subjectMinutes: Record<string, number>;
-  isToday: boolean;
+type StudyTask = {
+  id: string;
+  text: string;
+  done: boolean;
 };
 
-/* =========================================================
-   TIMER MODES
-========================================================= */
+type PendingSession = StudySession;
 
-const TIMER_MODES = [
+/* ==========================================
+   TIMER MODES
+========================================== */
+
+const TIMER_MODES: {
+  name: Mode;
+  minutes: number;
+  description: string;
+}[] = [
   {
     name: "Pomodoro",
     minutes: 25,
-    description: "25 minutes of focused study",
+    description: "Focused study",
   },
   {
     name: "Deep Study",
     minutes: 50,
-    description: "50 minutes of deep focus",
+    description: "Extended focus",
   },
   {
     name: "Custom",
     minutes: 30,
-    description: "Set your own duration",
+    description: "Your own rhythm",
+  },
+  {
+    name: "Short Break",
+    minutes: 5,
+    description: "A little rest",
+  },
+  {
+    name: "Long Break",
+    minutes: 15,
+    description: "Recharge",
   },
 ];
 
-/* =========================================================
-   PREDEFINED SUBJECTS
-========================================================= */
+/* ==========================================
+   SUBJECTS
+========================================== */
 
 const SUBJECTS = [
   "Matrices and Calculus",
@@ -119,302 +161,611 @@ const SUBJECTS = [
   "Project Work Phase II",
 ];
 
-/* =========================================================
-   SUBJECT COLOUR PALETTE
-========================================================= */
+/* ==========================================
+   COLOUR PALETTE
+========================================== */
 
 const SUBJECT_COLORS = [
-  { solid: "#38DDF2", gradient: "from-[#38DDF2] to-[#168DBB]" },
-  { solid: "#9B7BFF", gradient: "from-[#9B7BFF] to-[#6946D8]" },
-  { solid: "#FF9B71", gradient: "from-[#FF9B71] to-[#E75D68]" },
-  { solid: "#4DDBA5", gradient: "from-[#4DDBA5] to-[#159B79]" },
-  { solid: "#F5C96A", gradient: "from-[#F5C96A] to-[#DB9238]" },
-  { solid: "#F47CC4", gradient: "from-[#F47CC4] to-[#C14B9B]" },
-  { solid: "#76A9FF", gradient: "from-[#76A9FF] to-[#416EDB]" },
-  { solid: "#B6D96B", gradient: "from-[#B6D96B] to-[#72A43D]" },
-  { solid: "#FF8D8D", gradient: "from-[#FF8D8D] to-[#D94D65]" },
-  { solid: "#65D6D0", gradient: "from-[#65D6D0] to-[#289EAA]" },
+  "#3566A2",
+  "#52745B",
+  "#AD493A",
+  "#795F91",
+  "#936B38",
+  "#397B7C",
+  "#A35D82",
+  "#657345",
+  "#676EA3",
+  "#B37E45",
 ];
 
-/* =========================================================
-   HELPERS
-========================================================= */
+const BUTTON =
+  "inline-flex min-h-11 items-center justify-center gap-2 border border-pencil bg-ivory px-4 py-2 text-sm text-ink transition-colors hover:border-terracotta hover:text-terracotta focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-terracotta disabled:cursor-not-allowed disabled:opacity-40";
+
+const PRIMARY_BUTTON =
+  "inline-flex min-h-12 items-center justify-center gap-3 bg-desk-accent-fill px-7 py-3 font-medium text-white transition-colors hover:bg-desk-accent-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-terracotta disabled:cursor-not-allowed disabled:opacity-40";
+
+const PANEL =
+  "min-w-0 border border-pencil bg-ivory p-5 sm:p-7";
+
+const LABEL =
+  "font-technical text-xs uppercase tracking-[0.16em] text-graphite";
+
+/* ==========================================
+   UTILITY FUNCTIONS
+========================================== */
 
 function formatTime(totalSeconds: number) {
-  const safeSeconds = Math.max(0, totalSeconds);
-  const minutes = Math.floor(safeSeconds / 60);
-  const seconds = safeSeconds % 60;
+  const safe = Math.max(0, Math.floor(totalSeconds));
 
-  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  const minutes = Math.floor(safe / 60);
+  const seconds = safe % 60;
+
+  return `${String(minutes).padStart(2, "0")}:${String(
+    seconds
+  ).padStart(2, "0")}`;
 }
 
 function formatMinutes(minutes: number) {
-  if (minutes < 60) return `${minutes} min`;
+  const safe = Math.max(0, Math.round(minutes));
 
-  const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
+  if (safe < 60) return `${safe} min`;
 
-  return remainingMinutes
-    ? `${hours}h ${remainingMinutes}m`
+  const hours = Math.floor(safe / 60);
+  const remainder = safe % 60;
+
+  return remainder
+    ? `${hours}h ${remainder}m`
     : `${hours}h`;
 }
 
-function getStartOfToday() {
-  const date = new Date();
-  date.setHours(0, 0, 0, 0);
-  return date;
+function dateKey(date: Date) {
+  const year = date.getFullYear();
+
+  const month = String(
+    date.getMonth() + 1
+  ).padStart(2, "0");
+
+  const day = String(
+    date.getDate()
+  ).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
 }
 
-function getStartOfWeek() {
-  const date = new Date();
-  const day = date.getDay();
-  const daysFromMonday = day === 0 ? 6 : day - 1;
+function startOfWeek(date: Date) {
+  const monday = new Date(date);
 
-  date.setHours(0, 0, 0, 0);
-  date.setDate(date.getDate() - daysFromMonday);
+  const offset =
+    monday.getDay() === 0
+      ? 6
+      : monday.getDay() - 1;
 
-  return date;
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(monday.getDate() - offset);
+
+  return monday;
 }
 
-function convertFirestoreDate(value: unknown) {
-  if (
-    value &&
-    typeof value === "object" &&
-    "toDate" in value &&
-    typeof (value as { toDate?: unknown }).toDate === "function"
-  ) {
-    return (
-      value as { toDate: () => Date }
-    ).toDate().toISOString();
+function convertFirestoreDate(
+  value: unknown
+): string | null {
+  try {
+    let date: Date;
+
+    if (
+      value &&
+      typeof value === "object" &&
+      "toDate" in value &&
+      typeof value.toDate === "function"
+    ) {
+      date = value.toDate();
+
+    } else if (value instanceof Date) {
+      date = value;
+
+    } else if (typeof value === "string") {
+      date = new Date(value);
+
+    } else {
+      return null;
+    }
+
+    if (!Number.isFinite(date.getTime())) {
+      return null;
+    }
+
+    return date.toISOString();
+
+  } catch {
+    return null;
+  }
+}
+
+function getSubjectColor(subject: string) {
+  let hash = 0;
+
+  for (let index = 0; index < subject.length; index++) {
+    hash =
+      (hash * 31 + subject.charCodeAt(index)) >>> 0;
   }
 
-  if (typeof value === "string") return value;
-
-  if (value instanceof Date) return value.toISOString();
-
-  return new Date().toISOString();
+  return SUBJECT_COLORS[
+    hash % SUBJECT_COLORS.length
+  ];
 }
 
-/* =========================================================
-   WEEKLY ACTIVITY DATA
-========================================================= */
-
-function getWeeklyData(sessions: StudySession[]): WeeklyDay[] {
-  const today = new Date();
-  const monday = getStartOfWeek();
-
-  const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-  return days.map((day, index) => {
-    const date = new Date(monday);
-    date.setDate(monday.getDate() + index);
-
-    const subjectMinutes: Record<string, number> = {};
-
-    sessions.forEach((session) => {
-      const sessionDate = new Date(session.completedAt);
-
-      const isSameDay =
-        sessionDate.getFullYear() === date.getFullYear() &&
-        sessionDate.getMonth() === date.getMonth() &&
-        sessionDate.getDate() === date.getDate();
-
-      if (isSameDay) {
-        subjectMinutes[session.subject] =
-          (subjectMinutes[session.subject] || 0) +
-          session.durationMinutes;
-      }
-    });
-
-    const minutes = Object.values(subjectMinutes).reduce(
-      (total, value) => total + value,
-      0
-    );
-
-    return {
-      day,
-      minutes,
-      subjectMinutes,
-      isToday:
-        date.getDate() === today.getDate() &&
-        date.getMonth() === today.getMonth() &&
-        date.getFullYear() === today.getFullYear(),
-    };
-  });
+function isBreakMode(mode: Mode) {
+  return (
+    mode === "Short Break" ||
+    mode === "Long Break"
+  );
 }
 
-/* =========================================================
-   WAVY TIMER PATH
-   START POSITION: 12 O'CLOCK
-========================================================= */
+/* ==========================================
+   TIMER DIAL
+========================================== */
 
-function createWavePath(
-  radius: number,
-  amplitude: number,
-  waves: number
-) {
-  const points = 180;
-  let path = "";
+function TimerDial({
+  timeLeft,
+  totalSeconds,
+  mode,
+  running,
+  saving,
+}: {
+  timeLeft: number;
+  totalSeconds: number;
+  mode: Mode;
+  running: boolean;
+  saving: boolean;
+}) {
+  const radius = 129;
 
-  for (let i = 0; i <= points; i++) {
-    const angle =
-      (i / points) * Math.PI * 2 - Math.PI / 2;
-
-    const waveRadius =
-      radius + Math.sin(angle * waves) * amplitude;
-
-    const x = 150 + waveRadius * Math.cos(angle);
-    const y = 150 + waveRadius * Math.sin(angle);
-
-    path += `${i === 0 ? "M" : "L"} ${x.toFixed(2)} ${y.toFixed(2)} `;
-  }
-
-  return `${path} Z`;
-}
-
-/* =========================================================
-   MAIN PAGE
-========================================================= */
-
-export default function StudyTimerPage() {
-  const router = useRouter();
-
-  const [user, setUser] = useState<User | null>(null);
-  const [authChecking, setAuthChecking] = useState(true);
-
-  const [mode, setMode] = useState("Pomodoro");
-  const [customMinutes, setCustomMinutes] = useState(30);
-
-  // Free typing and dropdown selection use the same input.
-  const [selectedSubject, setSelectedSubject] = useState("");
-  const [showSubjectOptions, setShowSubjectOptions] = useState(false);
-
-  const [timeLeft, setTimeLeft] = useState(25 * 60);
-  const [isRunning, setIsRunning] = useState(false);
-  const [sessionSeconds, setSessionSeconds] = useState(0);
-
-  const [studySessions, setStudySessions] = useState<StudySession[]>([]);
-  const [loadingSessions, setLoadingSessions] = useState(true);
-  const [savingSession, setSavingSession] = useState(false);
-
-  const [error, setError] = useState("");
-  const [showCelebration, setShowCelebration] = useState(false);
-
-  const completionHandledRef = useRef(false);
-  const audioContextRef = useRef<AudioContext | null>(null);
-
-  /* =========================================================
-     DERIVED VALUES
-  ========================================================= */
-
-  const currentDuration = useMemo(() => {
-    if (mode === "Custom") return customMinutes;
-
-    return (
-      TIMER_MODES.find((item) => item.name === mode)?.minutes ?? 25
-    );
-  }, [mode, customMinutes]);
-
-  const activeSubject = selectedSubject.trim() || "General Study";
-
-  const filteredSubjects = useMemo(() => {
-    const search = selectedSubject.trim().toLowerCase();
-
-    if (!search) return SUBJECTS;
-
-    return SUBJECTS.filter((subject) =>
-      subject.toLowerCase().includes(search)
-    );
-  }, [selectedSubject]);
-
-  const totalSeconds = currentDuration * 60;
-  const elapsedSeconds = totalSeconds - timeLeft;
+  const circumference =
+    2 * Math.PI * radius;
 
   const progress =
     totalSeconds > 0
-      ? Math.min(100, Math.max(0, (elapsedSeconds / totalSeconds) * 100))
+      ? Math.min(
+          1,
+          Math.max(
+            0,
+            (totalSeconds - timeLeft) / totalSeconds
+          )
+        )
       : 0;
 
-  const wavePath = createWavePath(111, 2.5, 16);
+  const accent = isBreakMode(mode)
+    ? "#52745B"
+    : "#AD493A";
 
-  const weeklyData = useMemo(
-    () => getWeeklyData(studySessions),
-    [studySessions]
+  const status = saving
+    ? "Saving your session"
+    : running
+      ? isBreakMode(mode)
+        ? "Enjoy your break"
+        : "Stay focused"
+      : timeLeft === 0
+        ? "Session complete"
+        : progress > 0
+          ? "Paused"
+          : "Ready when you are";
+
+  return (
+    <div className="mx-auto w-full max-w-[360px]">
+
+      <div className="relative aspect-square">
+
+        <svg
+          viewBox="0 0 300 300"
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full"
+        >
+
+          <circle
+            cx="150"
+            cy="150"
+            r="129"
+            fill="#F6F3EA"
+            stroke="#DCD8CE"
+            strokeWidth="1.5"
+          />
+
+          <circle
+            cx="150"
+            cy="150"
+            r="108"
+            fill="none"
+            stroke="#DCD8CE"
+            strokeWidth="0.8"
+          />
+
+          {Array.from(
+            { length: 60 },
+            (_, index) => {
+              const angle =
+                (index * Math.PI) / 30;
+
+              const outerRadius = 119;
+
+              const innerRadius =
+                index % 5 === 0
+                  ? 108
+                  : 114;
+
+              return (
+                <line
+                  key={index}
+                  x1={
+                    150 +
+                    Math.sin(angle) * outerRadius
+                  }
+                  y1={
+                    150 -
+                    Math.cos(angle) * outerRadius
+                  }
+                  x2={
+                    150 +
+                    Math.sin(angle) * innerRadius
+                  }
+                  y2={
+                    150 -
+                    Math.cos(angle) * innerRadius
+                  }
+                  stroke={
+                    index % 5 === 0
+                      ? "#6B6A61"
+                      : "#DCD8CE"
+                  }
+                  strokeWidth={
+                    index % 5 === 0
+                      ? 1.5
+                      : 1
+                  }
+                />
+              );
+            }
+          )}
+
+          <circle
+            cx="150"
+            cy="150"
+            r={radius}
+            fill="none"
+            stroke={accent}
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={
+              circumference * (1 - progress)
+            }
+            transform="rotate(-90 150 150)"
+            className="motion-safe:transition-[stroke-dashoffset] motion-safe:duration-700"
+          />
+
+          <circle
+            cx="150"
+            cy="21"
+            r="4"
+            fill={accent}
+          />
+
+        </svg>
+
+        <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
+
+          <p className="font-technical text-[10px] uppercase tracking-[0.2em] text-graphite sm:text-xs">
+            {mode}
+          </p>
+
+          <div
+            role="timer"
+            aria-label={`${formatTime(timeLeft)} remaining`}
+            className="mt-3 font-editorial text-[clamp(2.6rem,10vw,4.5rem)] font-bold leading-none tracking-[-0.06em] text-ink tabular-nums"
+          >
+            {formatTime(timeLeft)}
+          </div>
+
+          <p className="mt-4 text-xs text-graphite">
+            {status}
+          </p>
+
+        </div>
+
+      </div>
+
+      <div className="mx-auto mt-3 max-w-[250px]">
+
+        <div className="mb-2 flex justify-between font-technical text-[10px] uppercase tracking-wider text-graphite">
+
+          <span>Progress</span>
+
+          <span>
+            {Math.round(progress * 100)}%
+          </span>
+
+        </div>
+
+        <div
+          role="progressbar"
+          aria-label="Session progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress * 100)}
+          className="h-[5px] overflow-hidden bg-pencil"
+        >
+
+          <div
+            className="h-full motion-safe:transition-all"
+            style={{
+              width: `${progress * 100}%`,
+              backgroundColor: accent,
+            }}
+          />
+
+        </div>
+
+      </div>
+
+    </div>
   );
+}
 
-  const maximumWeeklyMinutes = Math.max(
-    60,
-    ...weeklyData.map((day) => day.minutes)
-  );
+/* ==========================================
+   AUTHENTICATED STUDY DESK
+========================================== */
 
-  /* =========================================================
-     CONSISTENT SUBJECT COLOURS
-     Same subject = same colour in both charts.
-  ========================================================= */
+function FocusDesk({
+  user,
+}: {
+  user: User;
+}) {
+  const [mode, setMode] =
+    useState<Mode>("Pomodoro");
 
-  const subjectColorMap = useMemo(() => {
-    const names = [
-      ...new Set(studySessions.map((session) => session.subject)),
-    ].sort((a, b) => a.localeCompare(b));
+  const [customMinutes, setCustomMinutes] =
+    useState(30);
 
-    const map: Record<
-      string,
-      { solid: string; gradient: string }
-    > = {};
+  const [selectedSubject, setSelectedSubject] =
+    useState("");
 
-    names.forEach((name, index) => {
-      map[name] = SUBJECT_COLORS[index % SUBJECT_COLORS.length];
-    });
+  const [timeLeft, setTimeLeft] =
+    useState(25 * 60);
 
-    return map;
-  }, [studySessions]);
+  const [running, setRunning] =
+    useState(false);
 
-  const subjectStats = useMemo(() => {
-    const stats: Record<string, number> = {};
+  const [saving, setSaving] =
+    useState(false);
 
-    studySessions.forEach((session) => {
-      stats[session.subject] =
-        (stats[session.subject] || 0) + session.durationMinutes;
-    });
+  const [soundEnabled, setSoundEnabled] =
+    useState(true);
 
-    return Object.entries(stats).sort((a, b) => b[1] - a[1]);
-  }, [studySessions]);
+  const [fullscreen, setFullscreen] =
+    useState(false);
 
-  const maximumSubjectMinutes = Math.max(
-    1,
-    ...subjectStats.map((item) => item[1])
-  );
+  const [sessions, setSessions] =
+    useState<StudySession[]>([]);
 
-  /* =========================================================
-     AUTHENTICATION
-  ========================================================= */
+  const [loadingHistory, setLoadingHistory] =
+    useState(true);
+
+  const [historyError, setHistoryError] =
+    useState("");
+
+  const [error, setError] =
+    useState("");
+
+  const [message, setMessage] =
+    useState("");
+
+  const [pendingSession, setPendingSession] =
+    useState<PendingSession | null>(null);
+
+  const [todayKey, setTodayKey] =
+    useState(() => dateKey(new Date()));
+
+  const [dailyGoal, setDailyGoal] =
+    useState(60);
+
+  const [tasks, setTasks] =
+    useState<StudyTask[]>([]);
+
+  const [taskText, setTaskText] =
+    useState("");
+
+  const deadlineRef =
+    useRef<number | null>(null);
+
+  const completionRef =
+    useRef(false);
+
+  const savingRef =
+    useRef(false);
+
+  const focusRef =
+    useRef<HTMLDivElement>(null);
+
+  const audioRef =
+    useRef<AudioContext | null>(null);
+
+  const tasksKey =
+    `elevit-focus-tasks:${user.uid}:${todayKey}`;
+
+  const settingsKey =
+    `elevit-focus-settings:${user.uid}`;
+
+  const duration =
+    mode === "Custom"
+      ? customMinutes
+      : TIMER_MODES.find(
+          (item) => item.name === mode
+        )?.minutes ?? 25;
+
+  const totalSeconds =
+    duration * 60;
+
+  const activeSubject =
+    selectedSubject.trim() || "General Study";
+
+  const sessionStarted =
+    timeLeft < totalSeconds;
+
+  const locked =
+    running ||
+    saving ||
+    Boolean(pendingSession) ||
+    (sessionStarted && timeLeft > 0);
+
+  /* ==========================================
+     LOCAL SETTINGS
+  ========================================== */
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      setAuthChecking(false);
+    try {
+      const raw = localStorage.getItem(
+        settingsKey
+      );
 
-      if (!currentUser) {
-        router.replace("/login");
+      if (!raw) return;
+
+      const data = JSON.parse(raw);
+
+      if (
+        Number.isFinite(data.dailyGoal) &&
+        data.dailyGoal >= 15 &&
+        data.dailyGoal <= 720
+      ) {
+        setDailyGoal(
+          Math.round(data.dailyGoal)
+        );
       }
-    });
 
-    return () => unsubscribe();
-  }, [router]);
+      if (
+        typeof data.soundEnabled === "boolean"
+      ) {
+        setSoundEnabled(data.soundEnabled);
+      }
 
-  /* =========================================================
-     LOAD FIREBASE STUDY HISTORY
-  ========================================================= */
+    } catch {
+      // The timer works without local storage.
+    }
+  }, [settingsKey]);
 
   useEffect(() => {
-    if (!user) return;
+    try {
+      const raw =
+        localStorage.getItem(tasksKey);
 
+      const data = raw
+        ? JSON.parse(raw)
+        : [];
+
+      if (!Array.isArray(data)) {
+        setTasks([]);
+        return;
+      }
+
+      const validTasks = data.filter(
+        (item): item is StudyTask =>
+          item &&
+          typeof item.id === "string" &&
+          typeof item.text === "string" &&
+          typeof item.done === "boolean"
+      );
+
+      setTasks(validTasks);
+
+    } catch {
+      setTasks([]);
+    }
+  }, [tasksKey]);
+
+  useEffect(() => {
+    const interval = window.setInterval(
+      () => {
+        setTodayKey(
+          dateKey(new Date())
+        );
+      },
+      15000
+    );
+
+    return () =>
+      window.clearInterval(interval);
+  }, []);
+
+  function saveSettings(
+    goal: number,
+    sound: boolean
+  ) {
+    setDailyGoal(goal);
+    setSoundEnabled(sound);
+
+    try {
+      localStorage.setItem(
+        settingsKey,
+        JSON.stringify({
+          dailyGoal: goal,
+          soundEnabled: sound,
+        })
+      );
+
+    } catch {
+      // Settings remain available for this visit.
+    }
+  }
+
+  function updateTasks(next: StudyTask[]) {
+    setTasks(next);
+
+    try {
+      localStorage.setItem(
+        tasksKey,
+        JSON.stringify(next)
+      );
+
+    } catch {
+      setMessage(
+        "Tasks could not be saved to this browser."
+      );
+    }
+  }
+
+  function addTask() {
+    const text = taskText.trim();
+
+    if (!text) return;
+
+    if (tasks.length >= 50) {
+      setMessage(
+        "You can add up to 50 tasks per day."
+      );
+      return;
+    }
+
+    updateTasks([
+      ...tasks,
+      {
+        id: crypto.randomUUID(),
+        text: text.slice(0, 150),
+        done: false,
+      },
+    ]);
+
+    setTaskText("");
+  }
+
+  /* ==========================================
+     FIREBASE STUDY HISTORY
+  ========================================== */
+
+  useEffect(() => {
     let cancelled = false;
 
-    const loadStudySessions = async () => {
+    async function loadHistory() {
       try {
-        setLoadingSessions(true);
-        setError("");
+        setLoadingHistory(true);
+        setHistoryError("");
 
         const sessionsRef = collection(
           db,
@@ -428,1238 +779,2152 @@ export default function StudyTimerPage() {
           orderBy("completedAt", "desc")
         );
 
-        const snapshot = await getDocs(sessionsQuery);
+        const snapshot =
+          await getDocs(sessionsQuery);
 
-        const sessions: StudySession[] = snapshot.docs.map((document) => {
-          const data = document.data();
+        const loaded: StudySession[] = [];
 
-          return {
-            id: document.id,
+        for (const item of snapshot.docs) {
+          const data = item.data();
+
+          const completedAt =
+            convertFirestoreDate(
+              data.completedAt
+            );
+
+          const minutes =
+            data.durationMinutes;
+
+          if (
+            !completedAt ||
+            typeof minutes !== "number" ||
+            !Number.isFinite(minutes) ||
+            minutes <= 0
+          ) {
+            continue;
+          }
+
+          loaded.push({
+            id: item.id,
+
             subject:
               typeof data.subject === "string"
                 ? data.subject
                 : "General Study",
+
             mode:
               typeof data.mode === "string"
                 ? data.mode
                 : "Pomodoro",
-            durationMinutes:
-              typeof data.durationMinutes === "number"
-                ? data.durationMinutes
-                : 0,
-            completedAt: convertFirestoreDate(data.completedAt),
-          };
-        });
 
-        if (!cancelled) {
-          setStudySessions(sessions);
+            durationMinutes: minutes,
+            completedAt,
+          });
         }
-      } catch (err) {
-        console.error("Could not load study sessions:", err);
 
         if (!cancelled) {
-          setError(
-            "Could not load your study history. Please refresh and try again."
+          setSessions((current) => {
+            const merged =
+              new Map<string, StudySession>();
+
+            for (const session of [
+              ...current,
+              ...loaded,
+            ]) {
+              merged.set(
+                session.id,
+                session
+              );
+            }
+
+            return [...merged.values()].sort(
+              (a, b) =>
+                new Date(b.completedAt).getTime() -
+                new Date(a.completedAt).getTime()
+            );
+          });
+        }
+
+      } catch (err) {
+        console.error(
+          "Could not load study sessions:",
+          err
+        );
+
+        if (!cancelled) {
+          setHistoryError(
+            "Could not load your complete study history. Refresh to try again."
           );
         }
+
       } finally {
         if (!cancelled) {
-          setLoadingSessions(false);
+          setLoadingHistory(false);
         }
       }
-    };
+    }
 
-    void loadStudySessions();
+    void loadHistory();
 
     return () => {
       cancelled = true;
     };
-  }, [user]);
 
-  /* =========================================================
-     AUDIO
-  ========================================================= */
+  }, [user.uid]);
 
-  const getAudioContext = () => {
+  /* ==========================================
+     COMPLETION SOUND
+  ========================================== */
+
+  function prepareAudio() {
+    if (!soundEnabled) return;
+
     try {
-      const AudioContextClass =
-        window.AudioContext ||
-        (
-          window as typeof window & {
-            webkitAudioContext?: typeof AudioContext;
-          }
-        ).webkitAudioContext;
-
-      if (!AudioContextClass) return null;
-
-      if (!audioContextRef.current) {
-        audioContextRef.current = new AudioContextClass();
+      if (!audioRef.current) {
+        audioRef.current =
+          new AudioContext();
       }
 
-      return audioContextRef.current;
-    } catch (err) {
-      console.error("Could not create audio context:", err);
-      return null;
+      if (
+        audioRef.current.state === "suspended"
+      ) {
+        void audioRef.current.resume().catch(
+          () => {}
+        );
+      }
+
+    } catch {
+      // The timer is still usable without audio.
     }
-  };
+  }
 
-  const prepareAudio = () => {
-    const audioContext = getAudioContext();
+  const playCompletionSound =
+    useCallback(() => {
+      if (!soundEnabled) return;
 
-    if (audioContext?.state === "suspended") {
-      void audioContext.resume();
-    }
-  };
+      const context =
+        audioRef.current;
 
-  const playCompletionSound = () => {
-    const audioContext = getAudioContext();
+      if (!context) return;
 
-    if (!audioContext) return;
+      try {
+        const start =
+          context.currentTime;
 
-    if (audioContext.state === "suspended") {
-      void audioContext.resume();
-    }
+        [523.25, 659.25, 783.99].forEach(
+          (frequency, index) => {
+            const oscillator =
+              context.createOscillator();
 
-    const now = audioContext.currentTime;
+            const gain =
+              context.createGain();
 
-    const notes = [
-      { frequency: 523.25, start: 0, duration: 0.18 },
-      { frequency: 659.25, start: 0.12, duration: 0.18 },
-      { frequency: 783.99, start: 0.24, duration: 0.3 },
-    ];
+            const time =
+              start + index * 0.14;
 
-    notes.forEach(({ frequency, start, duration }) => {
-      const oscillator = audioContext.createOscillator();
-      const gain = audioContext.createGain();
+            oscillator.type = "sine";
 
-      oscillator.type = "sine";
-      oscillator.frequency.setValueAtTime(frequency, now + start);
+            oscillator.frequency.value =
+              frequency;
 
-      gain.gain.setValueAtTime(0.0001, now + start);
-      gain.gain.exponentialRampToValueAtTime(
-        0.18,
-        now + start + 0.02
-      );
-      gain.gain.exponentialRampToValueAtTime(
-        0.0001,
-        now + start + duration
-      );
+            gain.gain.setValueAtTime(
+              0.0001,
+              time
+            );
 
-      oscillator.connect(gain);
-      gain.connect(audioContext.destination);
+            gain.gain.exponentialRampToValueAtTime(
+              0.12,
+              time + 0.03
+            );
 
-      oscillator.start(now + start);
-      oscillator.stop(now + start + duration);
-    });
-  };
+            gain.gain.exponentialRampToValueAtTime(
+              0.0001,
+              time + 0.25
+            );
 
-  /* =========================================================
-     SAVE COMPLETED SESSION
-  ========================================================= */
+            oscillator.connect(gain);
 
-  const saveCompletedSession = async () => {
-    if (!user) {
-      router.replace("/login");
-      return;
-    }
+            gain.connect(
+              context.destination
+            );
 
-    if (savingSession) return;
+            oscillator.start(time);
 
-    try {
-      setSavingSession(true);
-      setError("");
+            oscillator.stop(
+              time + 0.26
+            );
 
-      const sessionData = {
-        subject: activeSubject,
-        mode,
-        durationMinutes: currentDuration,
-        completedAt: serverTimestamp(),
-      };
+            oscillator.onended = () => {
+              oscillator.disconnect();
+              gain.disconnect();
+            };
+          }
+        );
 
-      const sessionsRef = collection(
-        db,
-        "users",
-        user.uid,
-        "studySessions"
-      );
+      } catch {
+        // Audio must never interrupt session saving.
+      }
 
-      const sessionDocument = await addDoc(sessionsRef, sessionData);
-
-      const newSession: StudySession = {
-        id: sessionDocument.id,
-        subject: activeSubject,
-        mode,
-        durationMinutes: currentDuration,
-        completedAt: new Date().toISOString(),
-      };
-
-      setStudySessions((sessions) => [newSession, ...sessions]);
-    } catch (err) {
-      console.error("Could not save study session:", err);
-
-      setError(
-        "Your session could not be saved. Please check your connection and try again."
-      );
-    } finally {
-      setSavingSession(false);
-    }
-  };
-
-  /* =========================================================
-     TIMER INTERVAL
-  ========================================================= */
+    }, [soundEnabled]);
 
   useEffect(() => {
-    if (!isRunning) return;
+    return () => {
+      const context =
+        audioRef.current;
 
-    const interval = window.setInterval(() => {
-      setTimeLeft((current) => {
-        if (current <= 1) {
-          if (!completionHandledRef.current) {
-            completionHandledRef.current = true;
+      audioRef.current = null;
 
-            setIsRunning(false);
-            setSessionSeconds(currentDuration * 60);
+      if (
+        context &&
+        context.state !== "closed"
+      ) {
+        void context.close().catch(
+          () => {}
+        );
+      }
+    };
+  }, []);
 
-            playCompletionSound();
-            setShowCelebration(true);
+  /* ==========================================
+     SAVE COMPLETED STUDY SESSION
+  ========================================== */
 
-            window.setTimeout(() => {
-              setShowCelebration(false);
-            }, 4500);
+  const saveSession = useCallback(
+    async (record: PendingSession) => {
+      if (savingRef.current) return;
 
-            void saveCompletedSession().finally(() => {
-              setTimeLeft(currentDuration * 60);
-              completionHandledRef.current = false;
-            });
-          }
+      if (
+        auth.currentUser?.uid !== user.uid
+      ) {
+        return;
+      }
 
-          return 0;
-        }
+      savingRef.current = true;
 
-        return current - 1;
-      });
+      setSaving(true);
+      setError("");
 
-      setSessionSeconds((current) => current + 1);
-    }, 1000);
+      try {
+        const sessionRef = doc(
+          db,
+          "users",
+          user.uid,
+          "studySessions",
+          record.id
+        );
 
-    return () => window.clearInterval(interval);
-  }, [isRunning, currentDuration, mode, activeSubject, user]);
+        await setDoc(sessionRef, {
+          subject: record.subject,
+          mode: record.mode,
+          durationMinutes:
+            record.durationMinutes,
+          completedAt: serverTimestamp(),
+        });
 
-  /* =========================================================
-     MODE SELECTION
-  ========================================================= */
+        setSessions((current) => [
+          record,
+          ...current.filter(
+            (item) => item.id !== record.id
+          ),
+        ]);
 
-  const changeMode = (newMode: string) => {
-    if (isRunning || savingSession) return;
+        setPendingSession(null);
 
-    setMode(newMode);
-    setIsRunning(false);
-    setShowCelebration(false);
-    completionHandledRef.current = false;
+        setMessage(
+          "Focus session complete. Saved to your ELEVIT account."
+        );
 
-    const minutes =
-      newMode === "Custom"
-        ? customMinutes
-        : TIMER_MODES.find((item) => item.name === newMode)?.minutes ?? 25;
+      } catch (err) {
+        console.error(
+          "Could not save study session:",
+          err
+        );
 
-    setTimeLeft(minutes * 60);
-    setSessionSeconds(0);
-  };
+        setError(
+          "Your session is complete, but it could not be saved. Retry before leaving this page."
+        );
 
-  /* =========================================================
-     CUSTOM DURATION
-  ========================================================= */
+      } finally {
+        savingRef.current = false;
+        setSaving(false);
+      }
+    },
 
-  const updateCustomMinutes = (amount: number) => {
-    if (isRunning || savingSession) return;
+    [user.uid]
+  );
 
-    const nextValue = Math.min(
-      180,
-      Math.max(1, customMinutes + amount)
+  /* ==========================================
+     SESSION COMPLETION
+  ========================================== */
+
+  const completeSession = useCallback(
+    () => {
+      if (completionRef.current) return;
+
+      completionRef.current = true;
+
+      deadlineRef.current = null;
+
+      setRunning(false);
+      setTimeLeft(0);
+
+      playCompletionSound();
+
+      if (isBreakMode(mode)) {
+        setMessage(
+          "Break complete. Ready for another focus session?"
+        );
+        return;
+      }
+
+      if (
+        auth.currentUser?.uid !== user.uid
+      ) {
+        return;
+      }
+
+      const sessionRef = doc(
+        collection(
+          db,
+          "users",
+          user.uid,
+          "studySessions"
+        )
+      );
+
+      const record: PendingSession = {
+        id: sessionRef.id,
+        subject: activeSubject,
+        mode,
+        durationMinutes: duration,
+        completedAt:
+          new Date().toISOString(),
+      };
+
+      setPendingSession(record);
+
+      setMessage(
+        "Focus session complete. Saving..."
+      );
+
+      void saveSession(record);
+    },
+
+    [
+      activeSubject,
+      duration,
+      mode,
+      playCompletionSound,
+      saveSession,
+      user.uid,
+    ]
+  );
+
+  /* ==========================================
+     ACCURATE COUNTDOWN
+  ========================================== */
+
+  useEffect(() => {
+    if (!running) return;
+
+    function tick() {
+      const deadline =
+        deadlineRef.current;
+
+      if (deadline === null) return;
+
+      const remaining = Math.max(
+        0,
+        Math.ceil(
+          (deadline - Date.now()) / 1000
+        )
+      );
+
+      setTimeLeft(remaining);
+
+      if (remaining === 0) {
+        completeSession();
+      }
+    }
+
+    tick();
+
+    const interval =
+      window.setInterval(tick, 250);
+
+    document.addEventListener(
+      "visibilitychange",
+      tick
     );
 
-    setCustomMinutes(nextValue);
+    return () => {
+      window.clearInterval(interval);
 
-    if (mode === "Custom") {
-      setTimeLeft(nextValue * 60);
-      setSessionSeconds(0);
-    }
-  };
+      document.removeEventListener(
+        "visibilitychange",
+        tick
+      );
+    };
 
-  /* =========================================================
-     SUBJECT SELECTION
-  ========================================================= */
+  }, [running, completeSession]);
 
-  const chooseSubject = (subject: string) => {
-    setSelectedSubject(subject);
-    setShowSubjectOptions(false);
-    setError("");
-  };
+  /* ==========================================
+     TIMER CONTROLS
+  ========================================== */
 
-  /* =========================================================
-     START TIMER
-  ========================================================= */
-
-  const startTimer = () => {
-    if (!user) {
-      router.replace("/login");
+  function startTimer() {
+    if (
+      running ||
+      saving ||
+      pendingSession
+    ) {
       return;
     }
-
-    if (savingSession) return;
 
     prepareAudio();
 
+    const seconds =
+      timeLeft > 0
+        ? timeLeft
+        : totalSeconds;
+
+    completionRef.current = false;
+
+    deadlineRef.current =
+      Date.now() + seconds * 1000;
+
+    setTimeLeft(seconds);
+
     setError("");
-    setShowSubjectOptions(false);
-    setShowCelebration(false);
-    completionHandledRef.current = false;
+    setMessage("");
 
-    setIsRunning(true);
-  };
-
-  /* =========================================================
-     PAUSE / RESET
-  ========================================================= */
-
-  const pauseTimer = () => {
-    setIsRunning(false);
-  };
-
-  const resetTimer = () => {
-    setIsRunning(false);
-    setShowCelebration(false);
-    completionHandledRef.current = false;
-    setTimeLeft(currentDuration * 60);
-    setSessionSeconds(0);
-  };
-
-  /* =========================================================
-     STATISTICS
-  ========================================================= */
-
-  const todayStudyMinutes = useMemo(() => {
-    const today = getStartOfToday();
-
-    return studySessions
-      .filter(
-        (session) => new Date(session.completedAt) >= today
-      )
-      .reduce((total, session) => total + session.durationMinutes, 0);
-  }, [studySessions]);
-
-  const weekStudyMinutes = useMemo(() => {
-    const startOfWeek = getStartOfWeek();
-
-    return studySessions
-      .filter(
-        (session) => new Date(session.completedAt) >= startOfWeek
-      )
-      .reduce((total, session) => total + session.durationMinutes, 0);
-  }, [studySessions]);
-
-  const totalStudyMinutes = useMemo(() => {
-    return studySessions.reduce(
-      (total, session) => total + session.durationMinutes,
-      0
-    );
-  }, [studySessions]);
-
-  /* =========================================================
-     AUTH LOADING
-  ========================================================= */
-
-  if (authChecking || !user) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-[#070B16] text-white">
-        <Loader2 size={28} className="animate-spin text-[#38DDF2]" />
-      </main>
-    );
+    setRunning(true);
   }
 
-  /* =========================================================
+  function pauseTimer() {
+    if (!running) return;
+
+    const remaining = Math.max(
+      0,
+      Math.ceil(
+        (
+          (deadlineRef.current ?? Date.now()) -
+          Date.now()
+        ) / 1000
+      )
+    );
+
+    if (remaining === 0) {
+      completeSession();
+      return;
+    }
+
+    deadlineRef.current = null;
+
+    setTimeLeft(remaining);
+    setRunning(false);
+  }
+
+  function resetTimer() {
+    if (saving || pendingSession) return;
+
+    deadlineRef.current = null;
+    completionRef.current = false;
+
+    setRunning(false);
+    setTimeLeft(totalSeconds);
+    setMessage("");
+    setError("");
+  }
+
+  function changeMode(next: Mode) {
+    if (locked) return;
+
+    const minutes =
+      next === "Custom"
+        ? customMinutes
+        : TIMER_MODES.find(
+            (item) => item.name === next
+          )?.minutes ?? 25;
+
+    deadlineRef.current = null;
+    completionRef.current = false;
+
+    setMode(next);
+    setRunning(false);
+    setTimeLeft(minutes * 60);
+
+    setMessage("");
+    setError("");
+  }
+
+  function changeCustomMinutes(
+    value: number
+  ) {
+    if (locked) return;
+
+    const minutes = Math.min(
+      180,
+      Math.max(
+        1,
+        Math.round(value)
+      )
+    );
+
+    setCustomMinutes(minutes);
+
+    if (mode === "Custom") {
+      setTimeLeft(minutes * 60);
+      completionRef.current = false;
+    }
+  }
+
+  /* ==========================================
+     FULLSCREEN FOCUS MODE
+  ========================================== */
+
+  useEffect(() => {
+    function handleFullscreen() {
+      setFullscreen(
+        document.fullscreenElement ===
+          focusRef.current
+      );
+    }
+
+    document.addEventListener(
+      "fullscreenchange",
+      handleFullscreen
+    );
+
+    return () => {
+      document.removeEventListener(
+        "fullscreenchange",
+        handleFullscreen
+      );
+    };
+  }, []);
+
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+        return;
+      }
+
+      if (
+        !focusRef.current?.requestFullscreen
+      ) {
+        setMessage(
+          "Fullscreen is unavailable in this browser."
+        );
+
+        return;
+      }
+
+      await focusRef.current.requestFullscreen();
+
+    } catch {
+      setMessage(
+        "Fullscreen could not be opened."
+      );
+    }
+  }
+
+  /* ==========================================
+     STUDY STATISTICS
+  ========================================== */
+
+  const statistics = useMemo(() => {
+    const today = new Date(
+      `${todayKey}T00:00:00`
+    );
+
+    const monday =
+      startOfWeek(today);
+
+    const nextMonday =
+      new Date(monday);
+
+    nextMonday.setDate(
+      monday.getDate() + 7
+    );
+
+    const todaySessions =
+      sessions.filter(
+        (session) =>
+          dateKey(
+            new Date(session.completedAt)
+          ) === todayKey
+      );
+
+    const todayMinutes =
+      todaySessions.reduce(
+        (sum, session) =>
+          sum + session.durationMinutes,
+        0
+      );
+
+    const weekMinutes =
+      sessions.filter((session) => {
+        const date =
+          new Date(session.completedAt);
+
+        return (
+          date >= monday &&
+          date < nextMonday
+        );
+      }).reduce(
+        (sum, session) =>
+          sum + session.durationMinutes,
+        0
+      );
+
+    const totalMinutes =
+      sessions.reduce(
+        (sum, session) =>
+          sum + session.durationMinutes,
+        0
+      );
+
+    const subjects =
+      new Map<string, number>();
+
+    for (const session of sessions) {
+      subjects.set(
+        session.subject,
+        (subjects.get(
+          session.subject
+        ) || 0) +
+          session.durationMinutes
+      );
+    }
+
+    const subjectStats =
+      [...subjects.entries()].sort(
+        (a, b) => b[1] - a[1]
+      );
+
+    const days = [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+      "Sun",
+    ];
+
+    const weeklyData = days.map(
+      (day, index) => {
+        const date =
+          new Date(monday);
+
+        date.setDate(
+          monday.getDate() + index
+        );
+
+        const key = dateKey(date);
+
+        const subjectMinutes =
+          new Map<string, number>();
+
+        for (const session of sessions) {
+          if (
+            dateKey(
+              new Date(session.completedAt)
+            ) !== key
+          ) {
+            continue;
+          }
+
+          subjectMinutes.set(
+            session.subject,
+
+            (
+              subjectMinutes.get(
+                session.subject
+              ) || 0
+            ) + session.durationMinutes
+          );
+        }
+
+        const minutes =
+          [...subjectMinutes.values()].reduce(
+            (sum, value) =>
+              sum + value,
+            0
+          );
+
+        return {
+          day,
+          key,
+          minutes,
+          subjectMinutes:
+            [...subjectMinutes.entries()],
+          isToday: key === todayKey,
+        };
+      }
+    );
+
+    return {
+      todayMinutes,
+      weekMinutes,
+      totalMinutes,
+
+      todaySessions:
+        todaySessions.length,
+
+      subjectStats,
+      weeklyData,
+    };
+
+  }, [sessions, todayKey]);
+
+  const maximumWeeklyMinutes =
+    Math.max(
+      60,
+      ...statistics.weeklyData.map(
+        (day) => day.minutes
+      )
+    );
+
+  const maximumSubjectMinutes =
+    Math.max(
+      1,
+      ...statistics.subjectStats.map(
+        (item) => item[1]
+      )
+    );
+
+  const goalProgress =
+    Math.min(
+      100,
+      (statistics.todayMinutes /
+        dailyGoal) * 100
+    );
+
+  const completedTasks =
+    tasks.filter(
+      (item) => item.done
+    ).length;
+
+  const filteredSubjects =
+    SUBJECTS.filter(
+      (subject) =>
+        subject.toLowerCase().includes(
+          selectedSubject.toLowerCase().trim()
+        )
+    );
+
+  /* ==========================================
      PAGE UI
-  ========================================================= */
+  ========================================== */
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[#070B16] text-[#F8FAFC]">
+    <div className="elevit-paper min-h-screen">
+
       <Navbar />
 
-      {/* BACKGROUND */}
+      <main className="mx-auto max-w-[1350px] px-5 pb-16 pt-[125px] sm:px-10 lg:px-16 lg:pt-[145px]">
 
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute left-1/2 top-0 h-[500px] w-[800px] -translate-x-1/2 rounded-full bg-[#4D9BF5]/[0.07] blur-[150px]" />
-        <div className="absolute -left-48 top-[700px] h-[400px] w-[400px] rounded-full bg-[#9B7BFF]/[0.05] blur-[140px]" />
-      </div>
+        {/* HERO */}
 
-      {/* CELEBRATION */}
+        <section className="border-b border-pencil pb-10">
 
-      {showCelebration && (
-        <div className="pointer-events-none fixed inset-0 z-[9999] overflow-hidden">
-          {Array.from({ length: 55 }, (_, index) => (
-            <span
-              key={index}
-              className="elevit-confetti"
-              style={{
-                left: `${(index * 37) % 100}%`,
-                animationDelay: `${(index % 12) * 0.08}s`,
-                animationDuration: `${2.7 + (index % 6) * 0.25}s`,
-              }}
-            />
-          ))}
+          <div className="flex flex-wrap items-center justify-between gap-5">
 
-          <div className="absolute inset-x-0 top-[38%] flex justify-center px-6">
-            <div className="elevit-completion-card rounded-3xl border border-[#38DDF2]/20 bg-[#101827]/95 px-8 py-8 text-center shadow-2xl backdrop-blur-xl sm:px-12">
-              <div className="text-5xl">🎉</div>
+            <p className="elevit-label text-terracotta">
+              The Focus Desk / ELEVIT
+            </p>
 
-              <p className="mt-4 text-xs uppercase tracking-[0.3em] text-[#38DDF2]">
-                Session Complete
-              </p>
+            <p className="flex items-center gap-2 text-xs text-graphite">
 
-              <h2 className="mt-2 text-3xl font-bold text-white sm:text-4xl">
-                Great work!
-              </h2>
+              <CalendarDays size={16} />
 
-              <p className="mt-3 text-sm text-[#94A9C5]">
-                Your study session has been saved.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
+              {new Date(
+                `${todayKey}T00:00:00`
+              ).toLocaleDateString("en-IN", {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })}
 
-      {/* HERO */}
+            </p>
 
-      <section className="relative px-5 pb-10 pt-32 sm:px-8 sm:pt-36">
-        <div className="mx-auto max-w-6xl text-center">
-          <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#38DDF2]/20 bg-[#38DDF2]/[0.07]">
-            <Timer size={27} className="text-[#38DDF2]" />
           </div>
 
-          <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.3em] text-[#38DDF2]">
-            ELEVIT STUDY TOOLS
-          </p>
+          <h1 className="mt-5 font-editorial text-[clamp(3rem,7vw,6rem)] font-bold leading-tight tracking-[-0.055em] text-ink">
 
-          <h1 className="bg-gradient-to-r from-white via-[#BCEFFF] to-[#9B7BFF] bg-clip-text text-5xl font-bold tracking-tight text-transparent sm:text-6xl">
-            Study Timer
+            One thing at a time
+
+            <span className="text-terracotta">
+              .
+            </span>
+
           </h1>
 
-          <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-[#94A9C5] sm:text-lg">
-            Find your rhythm. Stay focused. Make every study session count.
+          <p className="mt-4 max-w-2xl text-base leading-8 text-graphite">
+            A little progress every day goes a long way.
+            Make this time yours.
           </p>
 
-          <p className="mt-3 text-xs text-[#64748B]">
-            Your completed sessions are saved to your ELEVIT account.
+          <p className="mt-3 flex items-center gap-2 text-xs text-sage">
+
+            <CheckCircle2 size={15} />
+
+            Completed study sessions are saved to your
+            ELEVIT account.
+
           </p>
-        </div>
-      </section>
 
-      {/* ERROR */}
-
-      {error && (
-        <section className="relative px-5 pb-5 sm:px-8">
-          <div className="mx-auto max-w-6xl rounded-2xl border border-red-500/20 bg-red-500/[0.06] px-5 py-4">
-            <p className="text-sm text-red-300">{error}</p>
-          </div>
         </section>
-      )}
 
-      {/* MAIN TIMER */}
+        {/* MESSAGES */}
 
-      <section className="relative px-5 pb-16 sm:px-8">
-        <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1.35fr_0.65fr]">
+        {error && (
+          <div
+            role="alert"
+            className="mt-6 border-l-4 border-terracotta bg-[#F4E5DD] p-5 text-sm text-ink"
+          >
+            {error}
 
-          {/* TIMER CARD */}
+            {pendingSession && !saving && (
+              <button
+                type="button"
+                onClick={() =>
+                  void saveSession(
+                    pendingSession
+                  )
+                }
+                className={`${BUTTON} mt-4`}
+              >
+                Retry saving
+              </button>
+            )}
+          </div>
+        )}
 
-          <div className="rounded-3xl border border-white/[0.08] bg-[#101827]/90 p-6 shadow-2xl backdrop-blur-xl sm:p-9">
-            <div className="mb-8">
-              <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.25em] text-[#64748B]">
-                Choose your focus mode
-              </p>
+        {message && (
+          <div
+            role="status"
+            className="mt-6 flex items-start gap-3 border border-pencil bg-ivory p-4 text-sm text-ink"
+          >
 
-              <div className="grid gap-3 sm:grid-cols-3">
-                {TIMER_MODES.map((timerMode) => {
-                  const active = mode === timerMode.name;
+            <CheckCircle2
+              size={19}
+              className="shrink-0 text-sage"
+            />
+
+            {message}
+
+          </div>
+        )}
+
+        {/* MAIN DESK */}
+
+        <section className="grid gap-6 py-10 lg:grid-cols-[1.3fr_0.7fr]">
+
+          {/* TIMER PANEL */}
+
+          <div
+            ref={focusRef}
+            className={`min-w-0 border border-pencil bg-ivory p-5 sm:p-8 ${
+              fullscreen
+                ? "overflow-y-auto !bg-paper"
+                : ""
+            }`}
+          >
+
+            <div className="mx-auto max-w-[780px]">
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+
+                <p className={LABEL}>
+                  01 / Focus session
+                </p>
+
+                <div className="flex gap-2">
+
+                  <button
+                    type="button"
+                    aria-label={
+                      soundEnabled
+                        ? "Mute completion sound"
+                        : "Enable completion sound"
+                    }
+                    aria-pressed={soundEnabled}
+                    onClick={() =>
+                      saveSettings(
+                        dailyGoal,
+                        !soundEnabled
+                      )
+                    }
+                    className={`${BUTTON} !px-3`}
+                  >
+
+                    {soundEnabled
+                      ? <Volume2 size={19} />
+                      : <VolumeX size={19} />}
+
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-label={
+                      fullscreen
+                        ? "Exit fullscreen"
+                        : "Enter fullscreen"
+                    }
+                    onClick={() =>
+                      void toggleFullscreen()
+                    }
+                    className={`${BUTTON} !px-3`}
+                  >
+
+                    {fullscreen
+                      ? <Minimize size={19} />
+                      : <Maximize size={19} />}
+
+                  </button>
+
+                </div>
+
+              </div>
+
+              {/* MODES */}
+
+              <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3">
+
+                {TIMER_MODES.map((item) => {
+
+                  const active =
+                    item.name === mode;
 
                   return (
                     <button
-                      key={timerMode.name}
+                      key={item.name}
                       type="button"
-                      onClick={() => changeMode(timerMode.name)}
-                      disabled={isRunning || savingSession}
-                      className={`rounded-2xl border p-4 text-left transition duration-200 disabled:cursor-not-allowed disabled:opacity-60 ${
+                      disabled={locked}
+                      aria-pressed={active}
+                      onClick={() =>
+                        changeMode(
+                          item.name
+                        )
+                      }
+                      className={`min-h-16 border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terracotta disabled:cursor-not-allowed disabled:opacity-60 ${
                         active
-                          ? "border-[#38DDF2]/50 bg-[#38DDF2]/[0.09] text-white"
-                          : "border-white/[0.07] bg-[#090E18] text-[#94A9C5] hover:border-white/20 hover:text-white"
+                          ? "border-terracotta bg-desk-alert"
+                          : "border-pencil bg-paper hover:border-terracotta"
                       }`}
                     >
-                      <p className="text-sm font-semibold">
-                        {timerMode.name}
+
+                      <p className={`text-sm font-semibold ${
+                        active
+                          ? "text-terracotta"
+                          : "text-ink"
+                      }`}>
+
+                        {item.name}
+
                       </p>
 
-                      <p className="mt-2 text-xs leading-5 text-[#8292AC]">
-                        {timerMode.description}
+                      <p className="mt-2 text-xs text-graphite">
+
+                        {item.name === "Custom"
+                          ? customMinutes
+                          : item.minutes} min
+
+                        <span className="hidden sm:inline">
+                          {" · "}
+                          {item.description}
+                        </span>
+
                       </p>
+
                     </button>
                   );
                 })}
+
               </div>
-            </div>
 
-            {/* CUSTOM DURATION */}
+              {/* CUSTOM DURATION */}
 
-            {mode === "Custom" && (
-              <div className="mb-8 rounded-2xl border border-[#38DDF2]/15 bg-[#090E18] p-5">
-                <div className="flex flex-wrap items-center justify-between gap-4">
+              {mode === "Custom" && (
+
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border border-pencil bg-paper p-4">
+
                   <div>
-                    <p className="text-sm font-semibold text-white">
-                      Custom Duration
+
+                    <p className="text-sm font-medium">
+                      Custom duration
                     </p>
 
-                    <p className="mt-1 text-xs text-[#64748B]">
-                      Choose between 1 and 180 minutes.
+                    <p className="mt-1 text-xs text-graphite">
+                      1–180 minutes
                     </p>
+
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2">
+
                     <button
                       type="button"
-                      onClick={() => updateCustomMinutes(-5)}
-                      disabled={isRunning}
-                      aria-label="Decrease duration"
-                      className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-[#94A9C5] transition hover:border-[#38DDF2]/40 hover:text-white disabled:opacity-40"
+                      aria-label="Decrease duration by five minutes"
+                      disabled={locked}
+                      onClick={() =>
+                        changeCustomMinutes(
+                          customMinutes - 5
+                        )
+                      }
+                      className={`${BUTTON} !px-3`}
                     >
                       <Minus size={17} />
                     </button>
 
-                    <span className="min-w-14 text-center text-xl font-bold text-white">
-                      {customMinutes}m
-                    </span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={180}
+                      aria-label="Custom duration in minutes"
+                      value={customMinutes}
+                      disabled={locked}
+                      onChange={(event) => {
+                        if (
+                          event.target.value !== ""
+                        ) {
+                          changeCustomMinutes(
+                            Number(
+                              event.target.value
+                            )
+                          );
+                        }
+                      }}
+                      className="min-h-11 w-20 border border-pencil bg-ivory px-2 text-center font-medium"
+                    />
 
                     <button
                       type="button"
-                      onClick={() => updateCustomMinutes(5)}
-                      disabled={isRunning}
-                      aria-label="Increase duration"
-                      className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-[#94A9C5] transition hover:border-[#38DDF2]/40 hover:text-white disabled:opacity-40"
+                      aria-label="Increase duration by five minutes"
+                      disabled={locked}
+                      onClick={() =>
+                        changeCustomMinutes(
+                          customMinutes + 5
+                        )
+                      }
+                      className={`${BUTTON} !px-3`}
                     >
                       <Plus size={17} />
                     </button>
-                  </div>
-                </div>
-              </div>
-            )}
 
-            {/* WAVY TIMER */}
-
-            <div className="flex flex-col items-center py-3 text-center">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[#8292AC]">
-                {savingSession
-                  ? "Saving your session"
-                  : isRunning
-                    ? "Stay in your focus zone"
-                    : timeLeft === 0
-                      ? "Session completed"
-                      : "Ready when you are"}
-              </p>
-
-              <div className="relative mt-5 flex h-[300px] w-[300px] items-center justify-center">
-                <svg
-                  viewBox="0 0 300 300"
-                  className="absolute inset-0 h-full w-full overflow-visible"
-                  role="img"
-                  aria-label={`Timer progress ${Math.round(progress)} percent`}
-                >
-                  <defs>
-                    <linearGradient
-                      id="timerGradient"
-                      x1="0%"
-                      y1="0%"
-                      x2="100%"
-                      y2="100%"
-                    >
-                      <stop offset="0%" stopColor="#38DDF2" />
-                      <stop offset="55%" stopColor="#4D9BF5" />
-                      <stop offset="100%" stopColor="#9B7BFF" />
-                    </linearGradient>
-
-                    <filter id="timerGlow">
-                      <feGaussianBlur stdDeviation="4" result="blur" />
-                      <feMerge>
-                        <feMergeNode in="blur" />
-                        <feMergeNode in="SourceGraphic" />
-                      </feMerge>
-                    </filter>
-                  </defs>
-
-                  <circle
-                    cx="150"
-                    cy="150"
-                    r="111"
-                    fill="none"
-                    stroke="#1D293B"
-                    strokeWidth="2"
-                  />
-
-                  <circle
-                    cx="150"
-                    cy="150"
-                    r="99"
-                    fill="none"
-                    stroke="#1D293B"
-                    strokeWidth="1"
-                    strokeDasharray="3 8"
-                  />
-
-                  <path
-                    d={wavePath}
-                    fill="none"
-                    stroke="#38DDF2"
-                    strokeWidth="2.5"
-                    opacity="0.15"
-                  />
-
-                  <path
-                    d={wavePath}
-                    fill="none"
-                    stroke="url(#timerGradient)"
-                    strokeWidth="4"
-                    strokeLinecap="round"
-                    strokeDasharray="710"
-                    strokeDashoffset={710 - (710 * progress) / 100}
-                    filter="url(#timerGlow)"
-                    style={{
-                      transition: "stroke-dashoffset 0.8s linear",
-                    }}
-                  />
-
-                  <circle
-                    cx="150"
-                    cy="39"
-                    r="4"
-                    fill="#38DDF2"
-                    className={isRunning ? "timer-dot-running" : ""}
-                  />
-                </svg>
-
-                <div className="relative z-10">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[#64748B]">
-                    {mode}
-                  </p>
-
-                  <div className="mt-3 text-6xl font-bold tabular-nums tracking-[-0.06em] text-white sm:text-7xl">
-                    {formatTime(timeLeft)}
                   </div>
 
-                  <p className="mt-3 text-xs text-[#8292AC]">
-                    {isRunning ? "You're doing great" : "Time to focus"}
-                  </p>
-                </div>
-              </div>
-
-              {/* PROGRESS */}
-
-              <div className="mt-3 w-full max-w-sm">
-                <div className="mb-2 flex justify-between text-xs text-[#64748B]">
-                  <span>Progress</span>
-                  <span>{Math.round(progress)}%</span>
                 </div>
 
-                <div className="h-1.5 overflow-hidden rounded-full bg-[#1D293B]">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#38DDF2] via-[#4D9BF5] to-[#9B7BFF] transition-all duration-1000"
-                    style={{ width: `${progress}%` }}
-                  />
-                </div>
-              </div>
+              )}
 
-              {/* CONTROLS */}
+              {/* TIMER */}
 
-              <div className="mt-8 flex flex-wrap justify-center gap-3">
-                {!isRunning ? (
+              <div className="py-9">
+
+                <TimerDial
+                  timeLeft={timeLeft}
+                  totalSeconds={totalSeconds}
+                  mode={mode}
+                  running={running}
+                  saving={saving}
+                />
+
+                <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+
                   <button
                     type="button"
-                    onClick={startTimer}
-                    disabled={savingSession || timeLeft === 0}
-                    className="flex items-center gap-2 rounded-full bg-gradient-to-r from-[#38DDF2] to-[#4D9BF5] px-8 py-3.5 text-sm font-bold text-[#07111D] shadow-[0_8px_30px_rgba(56,221,242,0.15)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+                    aria-label="Reset timer"
+                    disabled={
+                      saving ||
+                      Boolean(pendingSession)
+                    }
+                    onClick={resetTimer}
+                    className={`${BUTTON} !px-4`}
                   >
-                    {savingSession ? (
-                      <Loader2 size={17} className="animate-spin" />
+                    <RotateCcw size={19} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={
+                      running
+                        ? pauseTimer
+                        : startTimer
+                    }
+                    disabled={
+                      saving ||
+                      Boolean(pendingSession)
+                    }
+                    className={PRIMARY_BUTTON}
+                  >
+
+                    {saving ? (
+
+                      <Loader2
+                        size={18}
+                        className="motion-safe:animate-spin"
+                      />
+
+                    ) : running ? (
+
+                      <Pause size={18} />
+
                     ) : (
-                      <Play size={17} fill="currentColor" />
+
+                      <Play size={18} />
+
                     )}
 
-                    {savingSession ? "Saving..." : "Start Focus"}
+                    {saving
+                      ? "Saving..."
+                      : running
+                        ? "Pause"
+                        : timeLeft === 0
+                          ? "Start again"
+                          : sessionStarted
+                            ? "Resume"
+                            : isBreakMode(mode)
+                              ? "Start break"
+                              : "Start focus"}
+
                   </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={pauseTimer}
-                    className="flex items-center gap-2 rounded-full bg-gradient-to-r from-[#38DDF2] to-[#4D9BF5] px-8 py-3.5 text-sm font-bold text-[#07111D] transition hover:brightness-110"
+
+                </div>
+
+                <p className="mt-5 text-center font-editorial text-sm italic text-graphite">
+                  Progress, not perfection.
+                </p>
+
+                {fullscreen && message && (
+                  <p
+                    role="status"
+                    className="mt-4 text-center text-sm text-sage"
                   >
-                    <Pause size={17} fill="currentColor" />
-                    Pause
-                  </button>
+                    {message}
+                  </p>
                 )}
 
-                <button
-                  type="button"
-                  onClick={resetTimer}
-                  disabled={savingSession}
-                  className="flex items-center gap-2 rounded-full border border-white/[0.10] bg-white/[0.03] px-7 py-3.5 text-sm text-[#CBD5E1] transition hover:border-[#38DDF2]/30 hover:text-white disabled:opacity-40"
-                >
-                  <RotateCcw size={16} />
-                  Reset
-                </button>
+                {fullscreen && error && (
+                  <div
+                    role="alert"
+                    className="mt-4 text-center text-sm text-terracotta"
+                  >
+                    {error}
+
+                    {pendingSession && !saving && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void saveSession(
+                            pendingSession
+                          )
+                        }
+                        className={`${BUTTON} mx-auto mt-3 flex`}
+                      >
+                        Retry saving
+                      </button>
+                    )}
+                  </div>
+                )}
+
               </div>
+
+              <div className="border-t border-pencil pt-5 text-center text-xs text-graphite">
+
+                {isBreakMode(mode)
+                  ? "Breaks are not counted as study time."
+                  : `Studying: ${activeSubject}`}
+
+              </div>
+
             </div>
+
           </div>
 
           {/* RIGHT SIDE */}
 
           <div className="space-y-5">
 
-            {/* SEARCHABLE SUBJECT INPUT */}
+            {/* SUBJECT SELECTOR */}
 
-            <div className="rounded-3xl border border-white/[0.08] bg-[#101827]/90 p-6 backdrop-blur-xl">
-              <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.25em] text-[#64748B]">
-                What are you studying?
-              </p>
+            <div className={PANEL}>
 
-              <div className="relative">
-                <div className="flex items-center overflow-hidden rounded-2xl border border-white/[0.09] bg-[#090E18] transition focus-within:border-[#38DDF2]/50">
-                  <input
-                    type="text"
-                    value={selectedSubject}
-                    onChange={(event) => {
-                      setSelectedSubject(event.target.value);
-                      setShowSubjectOptions(true);
-                      setError("");
-                    }}
-                    onFocus={() => setShowSubjectOptions(true)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape") {
-                        setShowSubjectOptions(false);
-                      }
+              <div className="flex items-center gap-3">
 
-                      if (event.key === "Enter") {
-                        event.preventDefault();
-                        setShowSubjectOptions(false);
-                      }
-                    }}
-                    placeholder="Type your subject..."
-                    maxLength={60}
-                    disabled={isRunning || savingSession}
-                    className="min-w-0 flex-1 bg-transparent px-5 py-4 text-sm text-white outline-none placeholder:text-[#8292AC] disabled:opacity-60"
-                  />
+                <BookOpen
+                  size={22}
+                  strokeWidth={1.5}
+                  className="text-terracotta"
+                />
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setShowSubjectOptions((previous) => !previous)
-                    }
-                    disabled={isRunning || savingSession}
-                    aria-label="Show available subjects"
-                    aria-expanded={showSubjectOptions}
-                    className="flex h-full items-center justify-center px-5 text-[#94A9C5] transition hover:text-[#38DDF2] disabled:opacity-50"
-                  >
-                    <ChevronDown
-                      size={20}
-                      className={`transition-transform duration-200 ${
-                        showSubjectOptions ? "rotate-180" : ""
-                      }`}
-                    />
-                  </button>
-                </div>
+                <p className={LABEL}>
+                  What are you studying?
+                </p>
 
-                {showSubjectOptions && !isRunning && !savingSession && (
-                  <div className="absolute left-0 right-0 top-full z-50 mt-2 max-h-64 overflow-y-auto rounded-2xl border border-white/[0.10] bg-[#101827] p-2 shadow-2xl">
-                    <p className="px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#64748B]">
-                      Available Subjects
-                    </p>
-
-                    {filteredSubjects.length > 0 ? (
-                      filteredSubjects.map((subject) => (
-                        <button
-                          key={subject}
-                          type="button"
-                          onClick={() => {
-                            setSelectedSubject(subject);
-                            setShowSubjectOptions(false);
-                            setError("");
-                          }}
-                          className="flex w-full items-center rounded-xl px-3 py-3 text-left text-sm text-[#CBD5E1] transition hover:bg-[#38DDF2]/[0.08] hover:text-[#38DDF2]"
-                        >
-                          <BookOpen
-                            size={15}
-                            className="mr-3 shrink-0 text-[#38DDF2]"
-                          />
-                          {subject}
-                        </button>
-                      ))
-                    ) : (
-                      <p className="px-3 py-4 text-sm text-[#8292AC]">
-                        No matching subject. You can use your custom subject:
-                        <span className="ml-1 font-medium text-[#38DDF2]">
-                          {selectedSubject}
-                        </span>
-                      </p>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => setShowSubjectOptions(false)}
-                      className="mt-1 w-full rounded-xl border-t border-white/[0.06] px-3 py-3 text-left text-xs text-[#8292AC] hover:text-white"
-                    >
-                      Continue with this subject
-                    </button>
-                  </div>
-                )}
               </div>
 
-              <p className="mt-3 text-xs text-[#64748B]">
-                Type any subject or choose one from the dropdown.
+              <label
+                htmlFor="study-subject"
+                className="mt-5 block text-sm font-medium"
+              >
+                Subject
+              </label>
+
+              <input
+                id="study-subject"
+                list="elevit-study-subjects"
+                type="text"
+                value={selectedSubject}
+                disabled={locked}
+                maxLength={60}
+                placeholder="Choose or type a subject"
+                onChange={(event) =>
+                  setSelectedSubject(
+                    event.target.value
+                  )
+                }
+                className="mt-3 min-h-12 w-full border border-pencil bg-paper px-4 text-sm outline-none focus:border-terracotta focus-visible:outline-2 focus-visible:outline-terracotta disabled:opacity-60"
+              />
+
+              <datalist id="elevit-study-subjects">
+
+                {filteredSubjects.map(
+                  (subject) => (
+
+                    <option
+                      key={subject}
+                      value={subject}
+                    />
+
+                  )
+                )}
+
+              </datalist>
+
+              <p className="mt-3 text-xs leading-6 text-graphite">
+                Choose an engineering subject or enter
+                your own.
               </p>
+
+              {locked && (
+                <p className="mt-2 text-xs text-terracotta">
+                  Complete or reset the current session
+                  before changing its subject or duration.
+                </p>
+              )}
+
             </div>
 
             {/* CURRENT SESSION */}
 
-            <div className="rounded-3xl border border-white/[0.08] bg-[#101827]/90 p-6">
-              <p className="mb-5 text-[10px] font-semibold uppercase tracking-[0.25em] text-[#64748B]">
-                Current Session
+            <div className={PANEL}>
+
+              <p className={LABEL}>
+                Current session
               </p>
 
-              <div className="space-y-4">
-                <div className="flex items-center justify-between gap-4">
-                  <span className="text-sm text-[#8292AC]">Subject</span>
+              <dl className="mt-5 space-y-4">
 
-                  <span className="max-w-[190px] truncate text-right text-sm font-medium text-white">
-                    {selectedSubject.trim() || "Not selected"}
-                  </span>
+                <div className="flex items-start justify-between gap-4">
+
+                  <dt className="text-sm text-graphite">
+                    Subject
+                  </dt>
+
+                  <dd className="max-w-[65%] break-words text-right text-sm font-medium">
+
+                    {isBreakMode(mode)
+                      ? "Rest"
+                      : activeSubject}
+
+                  </dd>
+
                 </div>
 
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-[#8292AC]">Mode</span>
-                  <span className="text-sm font-medium text-white">
+                <div className="flex justify-between gap-4">
+
+                  <dt className="text-sm text-graphite">
+                    Mode
+                  </dt>
+
+                  <dd className="text-sm font-medium">
                     {mode}
-                  </span>
+                  </dd>
+
                 </div>
 
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-[#8292AC]">Session Time</span>
-                  <span className="text-sm font-medium tabular-nums text-white">
-                    {formatTime(sessionSeconds)}
-                  </span>
+                <div className="flex justify-between gap-4">
+
+                  <dt className="text-sm text-graphite">
+                    Elapsed time
+                  </dt>
+
+                  <dd className="text-sm font-medium tabular-nums">
+                    {formatTime(
+                      totalSeconds - timeLeft
+                    )}
+                  </dd>
+
                 </div>
-              </div>
+
+              </dl>
+
             </div>
 
-            {/* COMPLETED SESSIONS COUNT */}
+            {/* DAILY GOAL */}
 
-            <div className="rounded-3xl border border-white/[0.08] bg-[#101827]/90 p-6">
+            <div className={PANEL}>
+
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#38DDF2]/15 bg-[#38DDF2]/[0.08]">
-                  <CheckCircle2 size={20} className="text-[#38DDF2]" />
-                </div>
 
-                <div>
-                  <p className="text-[10px] uppercase tracking-[0.2em] text-[#64748B]">
-                    Sessions Completed
-                  </p>
+                <Target
+                  size={21}
+                  className="text-terracotta"
+                />
 
-                  <p className="mt-1 text-2xl font-bold text-white">
-                    {studySessions.length}
-                  </p>
-                </div>
+                <p className={LABEL}>
+                  Daily study goal
+                </p>
+
               </div>
+
+              <p className="mt-5 font-editorial text-3xl font-bold tabular-nums">
+
+                {loadingHistory
+                  ? "—"
+                  : statistics.todayMinutes}
+
+                <span className="text-base font-normal text-graphite">
+
+                  {" / "}
+                  {dailyGoal} min
+
+                </span>
+
+              </p>
+
+              <div
+                role="progressbar"
+                aria-label="Daily study goal progress"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={
+                  Math.round(goalProgress)
+                }
+                className="mt-4 h-2 overflow-hidden bg-pencil"
+              >
+
+                <div
+                  className="h-full bg-sage motion-safe:transition-all"
+                  style={{
+                    width: `${goalProgress}%`,
+                  }}
+                />
+
+              </div>
+
+              <p className="mt-3 text-xs text-graphite">
+
+                {loadingHistory
+                  ? "Loading study history..."
+                  : historyError
+                    ? "Progress may be incomplete."
+                    : goalProgress >= 100
+                      ? "Daily goal achieved."
+                      : `${Math.round(goalProgress)}% of your goal completed.`}
+
+              </p>
+
+              <div className="mt-5 flex items-center justify-between gap-3 border-t border-pencil pt-4">
+
+                <label
+                  htmlFor="daily-goal"
+                  className="text-xs text-graphite"
+                >
+                  Set goal
+                </label>
+
+                <select
+                  id="daily-goal"
+                  value={dailyGoal}
+                  onChange={(event) =>
+                    saveSettings(
+                      Number(
+                        event.target.value
+                      ),
+                      soundEnabled
+                    )
+                  }
+                  className="min-h-11 border border-pencil bg-paper px-3 text-sm"
+                >
+
+                  {[15, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720].map(
+                    (minutes) => (
+
+                      <option
+                        key={minutes}
+                        value={minutes}
+                      >
+                        {formatMinutes(minutes)}
+                      </option>
+
+                    )
+                  )}
+
+                </select>
+
+              </div>
+
             </div>
-          </div>
-        </div>
-      </section>
 
-      {/* STUDY STATISTICS */}
-
-      <section className="relative border-t border-white/[0.06] px-5 py-16 sm:px-8">
-        <div className="mx-auto max-w-6xl">
-          <div className="mb-9">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[#38DDF2]">
-              Your Progress
-            </p>
-
-            <h2 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              Study Statistics
-            </h2>
-
-            <p className="mt-3 text-sm text-[#8292AC]">
-              Understand your focus habits and track your consistency.
-            </p>
           </div>
 
-          {loadingSessions ? (
-            <div className="flex items-center justify-center rounded-3xl border border-white/[0.08] bg-[#101827] p-12">
-              <Loader2
-                size={25}
-                className="animate-spin text-[#38DDF2]"
+        </section>
+
+        {/* STUDY TASKS */}
+
+        <section className="border-b border-pencil pb-12">
+
+          <div className={PANEL}>
+
+            <div className="flex flex-wrap items-center justify-between gap-4">
+
+              <div>
+
+                <p className="elevit-label text-terracotta">
+                  02 / The checklist
+                </p>
+
+                <h2 className="mt-3 font-editorial text-3xl font-bold">
+                  Today&apos;s study tasks.
+                </h2>
+
+              </div>
+
+              <p className="font-technical text-xs text-graphite">
+
+                {completedTasks} / {tasks.length} completed
+
+              </p>
+
+            </div>
+
+            <form
+              className="mt-6 flex flex-wrap gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                addTask();
+              }}
+            >
+
+              <input
+                aria-label="New study task"
+                value={taskText}
+                maxLength={150}
+                onChange={(event) =>
+                  setTaskText(
+                    event.target.value
+                  )
+                }
+                placeholder="What do you want to finish today?"
+                className="min-h-12 min-w-0 flex-1 basis-[220px] border border-pencil bg-paper px-4 text-sm outline-none focus:border-terracotta focus-visible:outline-2 focus-visible:outline-terracotta"
               />
-            </div>
-          ) : (
-            <>
-              {/* SUMMARY CARDS */}
 
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <button
+                type="submit"
+                disabled={!taskText.trim()}
+                className={PRIMARY_BUTTON}
+              >
+
+                <Plus size={18} />
+
+                Add task
+
+              </button>
+
+            </form>
+
+            {tasks.length === 0 ? (
+
+              <p className="py-8 text-sm italic text-graphite">
+                No tasks added for today.
+              </p>
+
+            ) : (
+
+              <ul className="mt-5">
+
+                {tasks.map((task) => (
+
+                  <li
+                    key={task.id}
+                    className="flex min-h-14 items-center gap-3 border-b border-pencil py-2"
+                  >
+
+                    <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-2">
+
+                      <input
+                        type="checkbox"
+                        checked={task.done}
+                        onChange={() =>
+                          updateTasks(
+                            tasks.map(
+                              (item) =>
+                                item.id === task.id
+                                  ? {
+                                      ...item,
+                                      done: !item.done,
+                                    }
+                                  : item
+                            )
+                          )
+                        }
+                        className="h-5 w-5 shrink-0 accent-[#52745B]"
+                      />
+
+                      <span className={`break-words text-sm ${
+                        task.done
+                          ? "text-graphite line-through"
+                          : "text-ink"
+                      }`}>
+
+                        {task.text}
+
+                      </span>
+
+                    </label>
+
+                    <button
+                      type="button"
+                      aria-label={`Delete task: ${task.text}`}
+                      onClick={() =>
+                        updateTasks(
+                          tasks.filter(
+                            (item) =>
+                              item.id !== task.id
+                          )
+                        )
+                      }
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center text-graphite hover:text-terracotta"
+                    >
+
+                      <Trash2
+                        size={17}
+                        strokeWidth={1.5}
+                      />
+
+                    </button>
+
+                  </li>
+
+                ))}
+
+              </ul>
+
+            )}
+
+            <p className="mt-5 text-xs leading-6 text-graphite">
+              Your checklist and goal settings are saved
+              in this browser for your account.
+            </p>
+
+          </div>
+
+        </section>
+
+        {/* STATISTICS */}
+
+        <section className="py-14">
+
+          <p className="elevit-label text-terracotta">
+            03 / The study journal
+          </p>
+
+          <h2 className="mt-4 font-editorial text-4xl font-bold tracking-tight sm:text-5xl">
+            Your learning in numbers.
+          </h2>
+
+          <p className="mt-4 max-w-2xl text-sm leading-7 text-graphite">
+            Understand how you spend your study time
+            and build a rhythm that works for you.
+          </p>
+
+          {historyError && (
+            <p
+              role="alert"
+              className="mt-5 border-l-4 border-terracotta bg-ivory p-4 text-sm text-terracotta"
+            >
+              {historyError}
+            </p>
+          )}
+
+          {loadingHistory ? (
+
+            <div
+              role="status"
+              className="mt-8 flex items-center justify-center gap-3 border border-pencil bg-ivory py-12 text-sm text-graphite"
+            >
+
+              <Loader2
+                size={22}
+                className="motion-safe:animate-spin"
+              />
+
+              Loading your study history...
+
+            </div>
+
+          ) : (
+
+            <>
+
+              {/* SUMMARY */}
+
+              <div className="mt-9 grid grid-cols-2 border-l border-t border-pencil lg:grid-cols-4">
+
                 {[
                   {
                     label: "Today",
-                    value: todayStudyMinutes,
-                    suffix: "min",
+                    value: formatMinutes(
+                      statistics.todayMinutes
+                    ),
                     icon: Clock3,
                   },
                   {
-                    label: "This Week",
-                    value: weekStudyMinutes,
-                    suffix: "min",
+                    label: "This week",
+                    value: formatMinutes(
+                      statistics.weekMinutes
+                    ),
+                    icon: CalendarDays,
+                  },
+                  {
+                    label: "Total study",
+                    value: formatMinutes(
+                      statistics.totalMinutes
+                    ),
                     icon: BarChart3,
                   },
                   {
-                    label: "Total Study",
-                    value: totalStudyMinutes,
-                    suffix: "min",
-                    icon: Timer,
-                  },
-                  {
                     label: "Sessions",
-                    value: studySessions.length,
-                    suffix: "completed",
+                    value: String(
+                      sessions.length
+                    ),
                     icon: CheckCircle2,
                   },
-                ].map((stat) => {
-                  const Icon = stat.icon;
+                ].map((item) => {
+
+                  const Icon = item.icon;
 
                   return (
                     <div
-                      key={stat.label}
-                      className="rounded-2xl border border-white/[0.08] bg-[#101827]/90 p-5 transition hover:border-[#38DDF2]/20"
+                      key={item.label}
+                      className="min-w-0 border-b border-r border-pencil bg-ivory p-5 sm:p-7"
                     >
+
                       <Icon
-                        size={20}
-                        className="mb-5 text-[#38DDF2]"
+                        size={23}
+                        strokeWidth={1.4}
+                        className="text-terracotta"
                       />
 
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#64748B]">
-                        {stat.label}
+                      <p className={`${LABEL} mt-5`}>
+                        {item.label}
                       </p>
 
-                      <p className="mt-3 text-3xl font-bold tabular-nums text-white">
-                        {stat.value.toLocaleString()}
-
-                        <span className="ml-2 text-xs font-normal text-[#8292AC]">
-                          {stat.suffix}
-                        </span>
+                      <p className="mt-3 break-words font-editorial text-3xl font-bold tabular-nums sm:text-4xl">
+                        {item.value}
                       </p>
+
                     </div>
                   );
                 })}
+
               </div>
 
-              {/* WEEKLY ACTIVITY - MULTI-SUBJECT STACKED CHART */}
+              {/* WEEKLY STACKED CHART */}
 
-              <div className="mt-6 rounded-3xl border border-white/[0.08] bg-[#101827]/90 p-6 sm:p-8">
-                <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <CalendarDays
-                        size={18}
-                        className="text-[#38DDF2]"
-                      />
+              <div className={`${PANEL} mt-6`}>
 
-                      <h3 className="text-lg font-semibold text-white">
-                        Weekly Activity
-                      </h3>
-                    </div>
+                <p className="elevit-label text-terracotta">
+                  Weekly overview
+                </p>
 
-                    <p className="mt-2 text-xs text-[#8292AC]">
-                      Your daily study time, broken down by subject.
-                    </p>
-                  </div>
-                </div>
+                <h3 className="mt-3 font-editorial text-2xl font-bold">
+                  Seven days of learning.
+                </h3>
 
-                <div className="grid h-56 grid-cols-7 gap-3 sm:gap-6">
-                  {weeklyData.map((day) => (
-                    <div
-                      key={day.day}
-                      className="flex min-w-0 flex-col items-center justify-end"
-                    >
-                      {/* No number above the chart */}
+                <p className="mt-2 text-xs leading-6 text-graphite">
+                  Daily study time, broken down by subject.
+                </p>
 
-                      <div className="flex h-36 w-full items-end justify-center rounded-t-xl bg-white/[0.025]">
+                <div className="mt-8 grid grid-cols-7 gap-2 sm:gap-5">
+
+                  {statistics.weeklyData.map(
+                    (day) => (
+
+                      <div
+                        key={day.key}
+                        className="flex min-w-0 flex-col items-center"
+                      >
+
+                        <p className="mb-3 min-h-6 text-center text-[10px] tabular-nums text-graphite sm:text-xs">
+                          {day.minutes}m
+                        </p>
+
                         <div
-                          className="flex w-full max-w-10 flex-col-reverse overflow-hidden rounded-t-lg"
-                          style={{
-                            height:
-                              day.minutes > 0
-                                ? `${Math.max(
-                                    5,
-                                    (day.minutes / maximumWeeklyMinutes) * 100
-                                  )}%`
-                                : "2%",
-                          }}
+                          role="img"
+                          aria-label={`${day.day}: ${formatMinutes(day.minutes)}. ${day.subjectMinutes.map(([subject, minutes]) => `${subject}: ${minutes} minutes`).join(", ")}`}
+                          className="flex h-40 w-full max-w-[65px] items-end bg-desk-muted sm:h-56"
                         >
-                          {Object.entries(day.subjectMinutes).map(
-                            ([subject, minutes]) => {
-                              const color =
-                                subjectColorMap[subject]?.solid ?? "#64748B";
 
-                              return (
+                          <div
+                            className="flex w-full flex-col-reverse overflow-hidden"
+                            style={{
+                              height: `${
+                                (
+                                  day.minutes /
+                                  maximumWeeklyMinutes
+                                ) * 100
+                              }%`,
+                            }}
+                          >
+
+                            {day.subjectMinutes.map(
+                              ([subject, minutes]) => (
+
                                 <div
                                   key={subject}
                                   title={`${subject}: ${formatMinutes(minutes)}`}
-                                  className="w-full transition-all duration-700"
+                                  className="w-full"
                                   style={{
                                     height: `${
-                                      (minutes / day.minutes) * 100
+                                      (
+                                        minutes /
+                                        day.minutes
+                                      ) * 100
                                     }%`,
-                                    backgroundColor: color,
-                                    minHeight: "3px",
+
+                                    backgroundColor:
+                                      getSubjectColor(
+                                        subject
+                                      ),
                                   }}
                                 />
-                              );
-                            }
-                          )}
+
+                              )
+                            )}
+
+                          </div>
+
                         </div>
+
+                        <p className={`mt-3 text-[10px] font-medium sm:text-xs ${
+                          day.isToday
+                            ? "text-terracotta"
+                            : "text-graphite"
+                        }`}>
+
+                          {day.day}
+
+                        </p>
+
                       </div>
 
-                      <span
-                        className={`mt-3 text-[10px] font-medium sm:text-xs ${
-                          day.isToday
-                            ? "text-[#38DDF2]"
-                            : "text-[#8292AC]"
-                        }`}
-                      >
-                        {day.day}
-                      </span>
-                    </div>
-                  ))}
+                    )
+                  )}
+
                 </div>
 
-                {/* SUBJECT LEGEND */}
+                {statistics.subjectStats.length > 0 && (
 
-                {subjectStats.length > 0 && (
-                  <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 border-t border-white/[0.06] pt-6">
-                    {subjectStats.map(([subject]) => (
-                      <div
-                        key={subject}
-                        className="flex items-center gap-2"
-                      >
-                        <span
-                          className="h-2.5 w-2.5 rounded-full"
-                          style={{
-                            backgroundColor:
-                              subjectColorMap[subject]?.solid ?? "#64748B",
-                          }}
-                        />
+                  <div className="mt-7 flex flex-wrap gap-x-5 gap-y-3 border-t border-pencil pt-5">
 
-                        <span className="text-xs text-[#94A9C5]">
-                          {subject}
-                        </span>
-                      </div>
-                    ))}
+                    {statistics.subjectStats.map(
+                      ([subject]) => (
+
+                        <div
+                          key={subject}
+                          className="flex items-center gap-2"
+                        >
+
+                          <span
+                            className="h-2.5 w-2.5 shrink-0"
+                            style={{
+                              backgroundColor:
+                                getSubjectColor(
+                                  subject
+                                ),
+                            }}
+                          />
+
+                          <span className="text-xs text-graphite">
+                            {subject}
+                          </span>
+
+                        </div>
+
+                      )
+                    )}
+
                   </div>
+
                 )}
 
-                {weekStudyMinutes === 0 && (
-                  <p className="mt-6 text-center text-xs text-[#64748B]">
-                    Complete a study session to see your weekly activity.
+                {statistics.weekMinutes === 0 && (
+
+                  <p className="mt-6 text-center text-xs italic text-graphite">
+                    Complete a study session to see
+                    your weekly activity.
                   </p>
+
                 )}
+
               </div>
 
-              {/* SUBJECT-WISE STUDY TIME */}
+              {/* SUBJECT BREAKDOWN */}
 
-              <div className="mt-6 rounded-3xl border border-white/[0.08] bg-[#101827]/90 p-6 sm:p-8">
-                <div className="mb-8">
-                  <div className="flex items-center gap-3">
+              <div className={`${PANEL} mt-6`}>
+
+                <p className="elevit-label text-terracotta">
+                  Subject breakdown
+                </p>
+
+                <h3 className="mt-3 font-editorial text-2xl font-bold">
+                  Where your time goes.
+                </h3>
+
+                {statistics.subjectStats.length === 0 ? (
+
+                  <div className="py-10 text-center">
+
                     <BookOpen
-                      size={20}
-                      className="text-[#38DDF2]"
-                    />
-
-                    <h3 className="text-xl font-bold text-white">
-                      Subject-wise Study Time
-                    </h3>
-                  </div>
-
-                  <p className="mt-2 text-sm text-[#8292AC]">
-                    See how your study time is distributed across subjects.
-                  </p>
-                </div>
-
-                {subjectStats.length === 0 ? (
-                  <div className="rounded-2xl border border-white/[0.07] bg-[#090E18] p-9 text-center">
-                    <GraduationCap
                       size={28}
-                      className="mx-auto mb-3 text-[#64748B]"
+                      strokeWidth={1.4}
+                      className="mx-auto text-graphite"
                     />
 
-                    <p className="text-sm text-[#8292AC]">
-                      Complete your first study session to see your subject
-                      statistics.
+                    <p className="mt-4 text-sm text-graphite">
+                      Complete your first study session
+                      to view subject statistics.
                     </p>
+
                   </div>
+
                 ) : (
-                  <div className="space-y-6">
-                    {subjectStats.map(([subject, minutes], index) => {
-                      const percentage =
-                        (minutes / maximumSubjectMinutes) * 100;
 
-                      const color =
-                        subjectColorMap[subject]?.gradient ??
-                        "from-[#64748B] to-[#475569]";
+                  <div className="mt-7 space-y-6">
 
-                      return (
+                    {statistics.subjectStats.map(
+                      ([subject, minutes], index) => (
+
                         <div key={subject}>
-                          <div className="mb-3 flex items-center justify-between gap-3">
-                            <div className="flex min-w-0 items-center gap-3">
-                              <span
-                                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-gradient-to-br ${color} text-xs font-bold text-[#07111D]`}
-                              >
-                                {index + 1}
+
+                          <div className="mb-3 flex items-start justify-between gap-3">
+
+                            <div className="flex min-w-0 items-start gap-3">
+
+                              <span className="font-technical text-xs text-graphite">
+                                {String(index + 1).padStart(2, "0")}.
                               </span>
 
-                              <span className="truncate text-sm font-medium text-[#E2E8F0]">
+                              <span className="break-words text-sm font-medium">
                                 {subject}
                               </span>
+
                             </div>
 
-                            <span className="shrink-0 text-xs tabular-nums text-[#8292AC]">
+                            <span className="shrink-0 text-xs tabular-nums text-graphite">
                               {formatMinutes(minutes)}
                             </span>
+
                           </div>
 
-                          <div className="h-2.5 overflow-hidden rounded-full bg-[#202B3D]">
+                          <div className="h-2 overflow-hidden bg-pencil">
+
                             <div
-                              className={`h-full rounded-full bg-gradient-to-r ${color} transition-all duration-700`}
-                              style={{ width: `${percentage}%` }}
+                              className="h-full"
+                              style={{
+                                width: `${
+                                  (
+                                    minutes /
+                                    maximumSubjectMinutes
+                                  ) * 100
+                                }%`,
+
+                                backgroundColor:
+                                  getSubjectColor(
+                                    subject
+                                  ),
+                              }}
                             />
+
                           </div>
+
                         </div>
-                      );
-                    })}
+
+                      )
+                    )}
+
                   </div>
+
                 )}
+
               </div>
+
+              {/* SESSION HISTORY */}
+
+              <div className={`${PANEL} mt-6`}>
+
+                <p className="elevit-label text-terracotta">
+                  Recent activity
+                </p>
+
+                <h3 className="mt-3 font-editorial text-2xl font-bold">
+                  Your study log.
+                </h3>
+
+                <p className="mt-2 text-xs text-graphite">
+                  Your ten most recent completed sessions.
+                </p>
+
+                {sessions.length === 0 ? (
+
+                  <p className="py-8 text-sm italic text-graphite">
+                    Your completed sessions will appear here.
+                  </p>
+
+                ) : (
+
+                  <div className="mt-6 overflow-x-auto">
+
+                    <table className="w-full min-w-[520px] border-collapse text-left text-sm">
+
+                      <thead>
+
+                        <tr className="border-y border-pencil font-technical text-[10px] uppercase tracking-wider text-graphite">
+
+                          <th
+                            scope="col"
+                            className="px-3 py-4 font-medium"
+                          >
+                            Subject
+                          </th>
+
+                          <th
+                            scope="col"
+                            className="px-3 py-4 font-medium"
+                          >
+                            Mode
+                          </th>
+
+                          <th
+                            scope="col"
+                            className="px-3 py-4 font-medium"
+                          >
+                            Duration
+                          </th>
+
+                          <th
+                            scope="col"
+                            className="px-3 py-4 font-medium"
+                          >
+                            Completed
+                          </th>
+
+                        </tr>
+
+                      </thead>
+
+                      <tbody>
+
+                        {sessions.slice(0, 10).map(
+                          (session) => (
+
+                            <tr
+                              key={session.id}
+                              className="border-b border-pencil"
+                            >
+
+                              <td className="px-3 py-4 font-medium">
+
+                                <div className="flex items-center gap-2">
+
+                                  <span
+                                    className="h-2 w-2 shrink-0"
+                                    style={{
+                                      backgroundColor:
+                                        getSubjectColor(
+                                          session.subject
+                                        ),
+                                    }}
+                                  />
+
+                                  {session.subject}
+
+                                </div>
+
+                              </td>
+
+                              <td className="px-3 py-4 text-graphite">
+                                {session.mode}
+                              </td>
+
+                              <td className="whitespace-nowrap px-3 py-4 tabular-nums">
+                                {formatMinutes(
+                                  session.durationMinutes
+                                )}
+                              </td>
+
+                              <td className="whitespace-nowrap px-3 py-4 text-xs text-graphite">
+
+                                {new Date(
+                                  session.completedAt
+                                ).toLocaleDateString(
+                                  "en-IN",
+                                  {
+                                    day: "numeric",
+                                    month: "short",
+                                    year: "numeric",
+                                  }
+                                )}
+
+                              </td>
+
+                            </tr>
+
+                          )
+                        )}
+
+                      </tbody>
+
+                    </table>
+
+                  </div>
+
+                )}
+
+              </div>
+
             </>
+
           )}
+
+        </section>
+
+        {/* CLOSING NOTE */}
+
+        <section className="flex flex-wrap items-center justify-between gap-6 border-t border-pencil py-10">
+
+          <div>
+
+            <p className="elevit-label text-terracotta">
+              A reminder from the desk
+            </p>
+
+            <p className="mt-4 font-editorial text-3xl font-bold italic">
+
+              Small steps.
+              <br />
+              Meaningful progress.
+
+            </p>
+
+          </div>
+
+          <a
+            href="#"
+            className="elevit-link group inline-flex min-h-11 items-center gap-2"
+          >
+
+            Back to the focus desk
+
+            <ArrowRight
+              size={18}
+              className="motion-safe:transition-transform motion-safe:group-hover:translate-x-1"
+            />
+
+          </a>
+
+        </section>
+
+      </main>
+
+      <Footer />
+
+    </div>
+  );
+}
+
+/* ==========================================
+   AUTHENTICATION GATE
+========================================== */
+
+export default function StudyTimerPage() {
+  const router = useRouter();
+
+  const [user, setUser] =
+    useState<User | null>(null);
+
+  const [checking, setChecking] =
+    useState(true);
+
+  useEffect(() => {
+    const unsubscribe =
+      onAuthStateChanged(
+        auth,
+        (currentUser) => {
+          setUser(currentUser);
+          setChecking(false);
+
+          if (!currentUser) {
+            router.replace("/login");
+          }
+        }
+      );
+
+    return unsubscribe;
+
+  }, [router]);
+
+  if (checking || !user) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-paper px-5 text-ink">
+
+        <Timer
+          size={36}
+          strokeWidth={1.3}
+          className="text-terracotta"
+        />
+
+        <div
+          role="status"
+          className="flex items-center gap-3 text-sm text-graphite"
+        >
+
+          <Loader2
+            size={18}
+            className="motion-safe:animate-spin"
+          />
+
+          {checking
+            ? "Preparing your focus desk..."
+            : "Redirecting to sign in..."}
+
         </div>
-      </section>
 
-      {/* FOOTER */}
+      </main>
+    );
+  }
 
-      <footer className="relative border-t border-white/[0.06] px-6 py-10">
-        <div className="mx-auto max-w-7xl text-center">
-          <p className="text-sm font-semibold tracking-[0.12em] text-white">
-            ELEVIT
-            <span className="ml-2 font-normal tracking-normal text-[#64748B]">
-              · Study Tools
-            </span>
-          </p>
-
-          <p className="mt-2 text-xs text-[#526078]">
-            Learn. Build. Grow.
-          </p>
-        </div>
-      </footer>
-
-      {/* ANIMATIONS */}
-
-      <style jsx global>{`
-        .timer-dot-running {
-          animation: elevit-pulse 1.8s ease-in-out infinite;
-        }
-
-        @keyframes elevit-pulse {
-          0%, 100% {
-            opacity: 0.5;
-            transform: scale(0.85);
-            transform-origin: 150px 39px;
-          }
-
-          50% {
-            opacity: 1;
-            transform: scale(1.35);
-            transform-origin: 150px 39px;
-          }
-        }
-
-        .elevit-confetti {
-          position: absolute;
-          top: -30px;
-          width: 9px;
-          height: 18px;
-          border-radius: 2px;
-          opacity: 0;
-          animation-name: elevit-confetti-fall;
-          animation-timing-function: ease-out;
-          animation-fill-mode: forwards;
-        }
-
-        .elevit-confetti:nth-child(4n) {
-          background: #ffffff;
-        }
-
-        .elevit-confetti:nth-child(4n + 1) {
-          background: #9b7bff;
-        }
-
-        .elevit-confetti:nth-child(4n + 2) {
-          background: #38ddf2;
-        }
-
-        .elevit-confetti:nth-child(4n + 3) {
-          background: #4d9bf5;
-        }
-
-        @keyframes elevit-confetti-fall {
-          0% {
-            opacity: 1;
-            transform: translate3d(0, -30px, 0) rotate(0deg);
-          }
-
-          25% {
-            opacity: 1;
-          }
-
-          100% {
-            opacity: 0;
-            transform: translate3d(30px, 110vh, 0) rotate(720deg);
-          }
-        }
-
-        .elevit-completion-card {
-          animation: elevit-completion-pop 0.5s
-            cubic-bezier(0.22, 1, 0.36, 1) forwards;
-        }
-
-        @keyframes elevit-completion-pop {
-          0% {
-            opacity: 0;
-            transform: translateY(25px) scale(0.9);
-          }
-
-          100% {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-          }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .timer-dot-running,
-          .elevit-confetti,
-          .elevit-completion-card {
-            animation: none !important;
-          }
-        }
-      `}</style>
-    </main>
+  return (
+    <FocusDesk
+      key={user.uid}
+      user={user}
+    />
   );
 }

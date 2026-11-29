@@ -403,7 +403,7 @@ ${metadata}
 
 const imageSources = ${JSON.stringify(images, null, 2)};
 
-const units = ${JSON.stringify(units, null, 2)};
+const units: { label: string; startPage: number }[] = ${JSON.stringify(units, null, 2)};
 
 export default function ReadingPage() {
   return (

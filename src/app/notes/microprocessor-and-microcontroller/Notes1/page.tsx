@@ -1,199 +1,88 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import {
-  ArrowLeft,
-  ArrowUp,
-  BookOpen,
-  CircuitBoard,
-} from "lucide-react";
-import Navbar from "../../../components/Navbar";
-import NotesViewer from "./NotesViewer";
 
-const BASE_URL = "https://elevateorbit.in";
-const PAGE_URL = `${BASE_URL}/notes/microprocessor-and-microcontroller/Notes1`;
+import CombinedNotesPage from "../../../components/CombinedNotesPage";
+
+
+const title = "Microprocessor and Microcontroller – Notes Set 1 Handwritten Notes";
+
+const description = "Read 29 pages of handwritten Microprocessor and Microcontroller notes on ELEVIT with vertical scrolling, zoom and saved reading position.";
+
+const pageUrl = "https://elevateorbit.in/notes/microprocessor-and-microcontroller/Notes1";
 
 export const metadata: Metadata = {
-  title: "Microprocessor and Microcontroller Notes – 29 Pages | ELEVIT",
-  description:
-    "Study Microprocessor and Microcontroller with 29 pages of handwritten engineering notes. Navigate, zoom, save your reading progress, and print the notes as a PDF.",
+  title,
+  description,
+
   alternates: {
-    canonical: PAGE_URL,
+    canonical: pageUrl,
   },
+
   openGraph: {
-    title: "Microprocessor and Microcontroller Handwritten Notes | ELEVIT",
-    description:
-      "Access 29 pages of handwritten Microprocessor and Microcontroller notes for engineering study and exam preparation.",
-    url: PAGE_URL,
+    title: title + " | ELEVIT",
+    description,
+    url: pageUrl,
     siteName: "ELEVIT",
     type: "article",
   },
+
+  twitter: {
+    card: "summary",
+    title: title + " | ELEVIT",
+    description,
+  },
+
   robots: {
     index: true,
     follow: true,
   },
 };
 
-const structuredData = {
-  "@context": "https://schema.org",
-  "@type": "LearningResource",
-  name: "Microprocessor and Microcontroller – Handwritten Notes Set 1",
-  description:
-    "A collection of 29 pages of handwritten Microprocessor and Microcontroller engineering notes.",
-  url: PAGE_URL,
-  educationalLevel: "Undergraduate",
-  learningResourceType: "Handwritten lecture notes",
-  inLanguage: "en",
-  numberOfPages: 29,
-  publisher: {
-    "@type": "Organization",
-    name: "ELEVIT",
-    url: BASE_URL,
-  },
-};
 
-export default function MicroprocessorNotes1() {
+const imageSources = [
+  "/notes/microprocessor-and-microcontroller/Notes1/1.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/2.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/3.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/4.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/5.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/6.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/7.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/8.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/9.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/10.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/11.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/12.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/13.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/14.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/15.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/16.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/17.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/18.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/19.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/20.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/21.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/22.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/23.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/24.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/25.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/26.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/27.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/28.jpg",
+  "/notes/microprocessor-and-microcontroller/Notes1/29.jpg"
+];
+
+const units: { label: string; startPage: number }[] = [];
+
+export default function ReadingPage() {
   return (
-    <main
-      id="top"
-      className="relative min-h-screen overflow-hidden bg-[#070B16] text-[#F8FAFC]"
-    >
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
-        }}
-      />
-
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute left-1/2 top-[-220px] h-[520px] w-[720px] -translate-x-1/2 rounded-full bg-[#4D9BF5]/[0.08] blur-[140px]" />
-        <div className="absolute right-[-180px] top-[900px] h-[400px] w-[400px] rounded-full bg-[#9B7BFF]/[0.05] blur-[140px]" />
-      </div>
-
-      <Navbar />
-
-      <section className="relative px-6 pb-12 pt-40 sm:pt-44">
-        <div className="mx-auto max-w-5xl">
-          <nav
-            aria-label="Breadcrumb"
-            className="mb-8 flex flex-wrap items-center gap-2 text-sm text-[#8292AC]"
-          >
-            <Link href="/notes" className="transition hover:text-[#38DDF2]">
-              Notes
-            </Link>
-            <span>/</span>
-            <span className="text-[#CBD5E1]">
-              Microprocessor and Microcontroller
-            </span>
-          </nav>
-
-          <Link
-            href="/notes"
-            className="mb-10 inline-flex items-center gap-2 text-sm text-[#94A9C5] transition hover:text-[#38DDF2]"
-          >
-            <ArrowLeft size={17} />
-            Back to Notes
-          </Link>
-
-          <div className="mb-7 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#38DDF2]/20 bg-[#38DDF2]/[0.07]">
-            <CircuitBoard size={31} className="text-[#38DDF2]" />
-          </div>
-
-          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.22em] text-[#38DDF2]">
-            ENGINEERING RESOURCES
-          </p>
-
-          <h1 className="max-w-4xl text-4xl font-bold leading-tight tracking-tight text-white sm:text-5xl md:text-6xl">
-            Microprocessor and Microcontroller
-          </h1>
-
-          <p className="mt-5 max-w-3xl text-base leading-8 text-[#94A9C5] sm:text-lg">
-            Explore 29 pages of Microprocessor and Microcontroller
-            handwritten notes. Navigate through the pages, adjust
-            reading zoom, and save your progress while studying
-            and preparing for your examinations.
-          </p>
-
-          <div className="mt-9 flex flex-wrap gap-3">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.04] px-4 py-2 text-sm text-[#CBD5E1]">
-              <BookOpen size={16} className="text-[#38DDF2]" />
-              Notes Set 1
-            </div>
-
-            <div className="rounded-full border border-white/[0.08] bg-white/[0.04] px-4 py-2 text-sm text-[#CBD5E1]">
-              29 Pages
-            </div>
-          </div>
-
-          <div className="mt-10 h-px bg-gradient-to-r from-[#38DDF2]/30 via-white/[0.08] to-transparent" />
-        </div>
-      </section>
-
-      <section className="relative px-4 pb-24 sm:px-6">
-        <div className="mx-auto max-w-5xl">
-          <div className="mb-8">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#38DDF2]">
-              STUDY MATERIAL
-            </p>
-
-            <h2 className="text-2xl font-bold text-white sm:text-3xl">
-              Microprocessor and Microcontroller – Notes Set 1
-            </h2>
-
-            <p className="mt-2 text-sm text-[#8292AC]">
-              Navigate, zoom, save your reading position, or print all
-              29 pages from the interactive reader.
-            </p>
-          </div>
-
-          <NotesViewer />
-
-          <div className="mt-14 rounded-3xl border border-[#38DDF2]/15 bg-gradient-to-br from-[#141F32] to-[#111827] px-6 py-9 text-center sm:px-10">
-            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#38DDF2]/20 bg-[#38DDF2]/[0.08]">
-              <BookOpen size={25} className="text-[#38DDF2]" />
-            </div>
-
-            <h2 className="text-2xl font-bold text-white">
-              Finished studying?
-            </h2>
-
-            <p className="mt-3 text-sm leading-7 text-[#94A9C5]">
-              You have reached the end of this 29-page notes collection.
-              Keep learning and revising with ELEVIT.
-            </p>
-
-            <Link
-              href="/notes"
-              className="mt-7 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#38DDF2] to-[#4D9BF5] px-6 py-3 text-sm font-semibold text-[#07111F] transition hover:brightness-110"
-            >
-              <ArrowLeft size={16} />
-              Back to All Notes
-            </Link>
-          </div>
-
-          <div className="mt-8 text-center">
-            <a
-              href="#top"
-              className="inline-flex items-center gap-2 text-sm text-[#8292AC] transition hover:text-[#38DDF2]"
-            >
-              <ArrowUp size={16} />
-              Back to top
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <footer className="relative border-t border-white/[0.06] px-6 py-9">
-        <div className="mx-auto max-w-7xl text-center">
-          <p className="text-sm text-[#718096]">
-            <span className="font-semibold text-[#38DDF2]">ELEVIT</span>
-            {" "}· By Elevate Orbit
-          </p>
-
-          <p className="mt-2 text-xs text-[#526078]">
-            Learn. Build. Grow.
-          </p>
-        </div>
-      </footer>
-    </main>
+    <CombinedNotesPage
+      title={"Microprocessor and Microcontroller"}
+      setName={"Notes Set 1"}
+      subjectHref={"/notes/microprocessor-and-microcontroller"}
+      pageUrl={pageUrl}
+      imageSources={imageSources}
+      storageKey={"elevit-microprocessor-microcontroller-notes1-page"}
+      units={units}
+      extraHref={undefined}
+    />
   );
 }

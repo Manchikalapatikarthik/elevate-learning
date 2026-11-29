@@ -9,6 +9,7 @@ import {
 
 import Navbar from "./Navbar";
 import VerticalNotesReader from "./VerticalNotesReader";
+import Footer from "./Footer";
 
 type Unit = {
   label: string;
@@ -210,28 +211,7 @@ export default function CombinedNotesPage({
 
       {/* FOOTER */}
 
-      <footer className="border-t border-pencil px-5 py-7">
-
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
-
-          <Link
-            href="/"
-            className="elevit-brand inline-flex min-h-11 items-center text-2xl text-terracotta"
-          >
-            ELEVIT.
-          </Link>
-
-          <p className="text-xs text-graphite">
-            Built by a student, for students.
-          </p>
-
-          <p className="text-xs text-graphite">
-            Learn. Build. Grow.
-          </p>
-
-        </div>
-
-      </footer>
+      <Footer />
 
     </main>
   );

@@ -1,7 +1,6 @@
 
 import type { Metadata } from "next";
-import Link from "next/link";
-import Navbar from "../components/Navbar";
+import LegalPage from "../components/LegalPage";
 
 export const metadata: Metadata = {
   title: "Disclaimer | ELEVIT - Elevate Orbit",
@@ -155,7 +154,7 @@ const sections = [
         {" "}
         <a
           href="mailto:elevateorbit.contribute@gmail.com"
-          className="font-medium text-[#38DDF2] hover:text-white"
+          className="font-medium text-terracotta hover:text-ink"
         >
           elevateorbit.contribute@gmail.com
         </a>
@@ -167,80 +166,21 @@ const sections = [
 
 export default function DisclaimerPage() {
   return (
-    <main className="min-h-screen bg-[#070B16] text-[#F8FAFC]">
-      <Navbar />
-
-      <section className="relative overflow-hidden px-5 pb-20 pt-28 sm:px-8 sm:pt-36">
-        <div className="pointer-events-none absolute left-1/2 top-10 h-80 w-80 -translate-x-1/2 rounded-full bg-[#38DDF2]/10 blur-[130px]" />
-
-        <div className="relative mx-auto max-w-5xl">
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#38DDF2]/20 bg-[#38DDF2]/5 px-4 py-2 text-sm text-[#38DDF2]">
-            <span className="h-2 w-2 rounded-full bg-[#38DDF2]" />
-            ELEVIT Legal Information
-          </div>
-
-          <h1 className="text-4xl font-bold tracking-tight sm:text-6xl">
-            Website <span className="text-[#38DDF2]">Disclaimer</span>
-          </h1>
-
-          <p className="mt-6 max-w-3xl text-base leading-8 text-[#94A9C5] sm:text-lg">
-            Important information about the educational resources, technical
-            content and services available on ELEVIT – Elevate Orbit.
-          </p>
-
-          <p className="mt-5 text-sm text-[#71829C]">
-            Last updated: November 5, 2026
-          </p>
-
-          <div className="mt-12 rounded-2xl border border-[#38DDF2]/20 bg-[#141722] p-6 sm:p-8">
-            <p className="text-sm leading-8 text-[#B4C5DC]">
-              By accessing or using ELEVIT, you acknowledge that you have
-              read and understood this Disclaimer. Please also review our
-              Privacy Policy and Terms & Conditions to understand the
-              applicable website policies.
-            </p>
-          </div>
-
-          <div className="mt-10 space-y-5">
-            {sections.map((section, index) => (
-              <section
-                key={section.title}
-                className="rounded-2xl border border-white/[0.08] bg-[#101725] p-6 sm:p-8"
-              >
-                <h2 className="text-lg font-semibold text-white sm:text-xl">
-                  {section.title}
-                </h2>
-
-                <div className="mt-4 text-sm leading-8 text-[#94A9C5] sm:text-base">
-                  {section.content}
-                </div>
-              </section>
-            ))}
-          </div>
-
-          <div className="mt-14 border-t border-white/10 pt-8">
-            <h2 className="text-xl font-semibold">Explore ELEVIT</h2>
-
-            <div className="mt-6 flex flex-wrap gap-x-6 gap-y-4 text-sm">
-              <Link href="/" className="text-[#38DDF2] hover:text-white">
-                Home
-              </Link>
-              <Link href="/about" className="text-[#38DDF2] hover:text-white">
-                About
-              </Link>
-              <Link href="/contact" className="text-[#38DDF2] hover:text-white">
-                Contact
-              </Link>
-              <Link href="/privacy-policy" className="text-[#38DDF2] hover:text-white">
-                Privacy Policy
-              </Link>
-              <Link href="/terms" className="text-[#38DDF2] hover:text-white">
-                Terms & Conditions
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
+    <LegalPage
+      title="Website Disclaimer"
+      documentNumber="03"
+      description="Important information about the educational resources, technical content and services available on ELEVIT – Elevate Orbit."
+      lastUpdated="5 November 2026"
+      sections={sections}
+      notice={
+        <>
+          By accessing or using ELEVIT, you acknowledge that you have
+          read and understood this Disclaimer. Please also review our
+          Privacy Policy and Terms &amp; Conditions to understand the
+          applicable website policies.
+        </>
+      }
+      
+    />
   );
 }

@@ -13,6 +13,7 @@ import { Analytics } from "@vercel/analytics/react";
 import ContributeWidget from "./components/ContributeWidget";
 
 import "./globals.css";
+import { ThemeSync } from "./components/StudyLamp";
 
 /* ==========================================
    ELEVIT TYPOGRAPHY
@@ -136,8 +137,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
+    <html suppressHydrationWarning lang="en"
       data-scroll-behavior="smooth"
       className={`
         ${geistSans.variable}
@@ -148,7 +148,17 @@ export default function RootLayout({
         antialiased
       `}
     >
+      
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "(function(){try{document.documentElement.dataset.elevitTheme=localStorage.getItem('elevit-theme')==='dark'?'dark':'light';}catch(e){}})();",
+          }}
+        />
+      </head>
+
       <body className="min-h-full flex flex-col">
+        <ThemeSync />
 
         {/* WEBSITE CONTENT */}
 

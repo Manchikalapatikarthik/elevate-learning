@@ -2,18 +2,37 @@
 import fs from "fs";
 import path from "path";
 import matter from "gray-matter";
+
+import { cache } from "react";
 import { remark } from "remark";
 import html from "remark-html";
 import sanitizeHtml from "sanitize-html";
+
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
+import {
+  ArrowLeft,
+  ArrowUp,
+  ArrowUpRight,
+  Clock,
+} from "lucide-react";
+
 import Navbar from "../../components/Navbar";
+import ArticleReading from "../../components/ArticleReading";
+
 import { adminDb } from "../../../lib/firebaseAdmin";
+import { getAllPosts } from "../../../lib/posts";
+import Footer from "../../components/Footer";
 
 export const dynamic = "force-dynamic";
 
-type Params = Promise<{ slug: string }>;
+const BASE_URL = "https://elevateorbit.in";
+
+type Params = Promise<{
+  slug: string;
+}>;
 
 type Article = {
   title: string;
@@ -25,83 +44,427 @@ type Article = {
   metaDescription?: string;
 };
 
-async function getArticle(slug: string): Promise<Article | null> {
-  // 1. Check Firestore for a published article
+/* ==========================================
+   LOAD EXISTING ARTICLES
+========================================== */
 
-  try {
-    const snapshot = await adminDb
-      .collection("articles")
-      .where("slug", "==", slug)
-      .where("status", "==", "published")
-      .limit(1)
-      .get();
+const getArticle = cache(
+  async function (
+    slug: string
+  ): Promise<Article | null> {
 
-    if (!snapshot.empty) {
-      const data = snapshot.docs[0].data();
+    // Reject unsafe filesystem paths.
 
-      const publishedDate =
-        data.publishedAt?.toDate?.() ??
-        data.createdAt?.toDate?.() ??
-        null;
-
-      return {
-        title: String(data.title || ""),
-        date: publishedDate
-          ? publishedDate.toLocaleDateString("en-IN", {
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            })
-          : "",
-        content: String(data.content || ""),
-        coverImage: String(data.coverImage || ""),
-        author: String(data.author || ""),
-        seoTitle: String(data.seoTitle || ""),
-        metaDescription: String(data.metaDescription || data.excerpt || ""),
-      };
-    }
-  } catch (error) {
-    console.error("Firestore article fetch error:", error);
-  }
-
-  // 2. Fall back to existing Markdown articles
-
-  try {
-    const postsDirectory = path.join(
-      process.cwd(),
-      "content/blog"
-    );
-
-    const fullPath = path.join(
-      postsDirectory,
-      `${slug}.md`
-    );
-
-    if (!fs.existsSync(fullPath)) {
+    if (
+      !slug ||
+      slug === "." ||
+      slug === ".." ||
+      /[\\/\0]/.test(slug)
+    ) {
       return null;
     }
 
-    const fileContents = fs.readFileSync(fullPath, "utf8");
-    const matterResult = matter(fileContents);
+    /* ==========================================
+       1. PUBLISHED FIRESTORE ARTICLES
+    ========================================== */
 
-    const processedContent = await remark()
-      .use(html)
-      .process(matterResult.content);
+    try {
+      const snapshot = await adminDb
+        .collection("articles")
+        .where("slug", "==", slug)
+        .where("status", "==", "published")
+        .limit(1)
+        .get();
 
-    return {
-      title: String(matterResult.data.title || slug),
-      date: String(matterResult.data.date || ""),
-      content: processedContent.toString(),
-      coverImage: "",
-      author: "",
-    };
-  } catch (error) {
-    console.error("Markdown article fetch error:", error);
-    return null;
+      if (!snapshot.empty) {
+        const data = snapshot.docs[0].data();
+
+        const publishedDate =
+          data.publishedAt?.toDate?.() ??
+          data.createdAt?.toDate?.() ??
+          null;
+
+        return {
+          title: String(
+            data.title || ""
+          ),
+
+          date: publishedDate
+            ? publishedDate.toLocaleDateString(
+                "en-IN",
+                {
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric",
+                }
+              )
+            : "",
+
+          content: String(
+            data.content || ""
+          ),
+
+          coverImage: String(
+            data.coverImage || ""
+          ),
+
+          author: String(
+            data.author || ""
+          ),
+
+          seoTitle: String(
+            data.seoTitle || ""
+          ),
+
+          metaDescription: String(
+            data.metaDescription ||
+              data.excerpt ||
+              ""
+          ),
+        };
+      }
+
+    } catch (error) {
+      console.error(
+        "Firestore article fetch error:",
+        error
+      );
+    }
+
+    /* ==========================================
+       2. EXISTING MARKDOWN ARTICLES
+    ========================================== */
+
+    try {
+      const postsDirectory = path.join(
+        process.cwd(),
+        "content/blog"
+      );
+
+      const fullPath = path.join(
+        postsDirectory,
+        `${slug}.md`
+      );
+
+      if (!fs.existsSync(fullPath)) {
+        return null;
+      }
+
+      const fileContents = fs.readFileSync(
+        fullPath,
+        "utf8"
+      );
+
+      const matterResult =
+        matter(fileContents);
+
+      const processedContent = await remark()
+        .use(html)
+        .process(matterResult.content);
+
+      return {
+        title: String(
+          matterResult.data.title || slug
+        ),
+
+        date: String(
+          matterResult.data.date || ""
+        ),
+
+        content:
+          processedContent.toString(),
+
+        coverImage: String(
+          matterResult.data.coverImage || ""
+        ),
+
+        author: String(
+          matterResult.data.author || ""
+        ),
+
+        seoTitle: String(
+          matterResult.data.seoTitle || ""
+        ),
+
+        metaDescription: String(
+          matterResult.data.metaDescription ||
+            matterResult.data.excerpt ||
+            ""
+        ),
+      };
+
+    } catch (error) {
+      console.error(
+        "Markdown article fetch error:",
+        error
+      );
+
+      return null;
+    }
   }
+);
+
+/* ==========================================
+   READING TIME AND WORD COUNT
+========================================== */
+
+function getWordCount(content: string) {
+  const plainText = sanitizeHtml(
+    content.replace(/<[^>]+>/g, " "),
+    {
+      allowedTags: [],
+      allowedAttributes: {},
+    }
+  )
+    .replace(/&[a-zA-Z0-9#]+;/g, " ")
+    .trim();
+
+  return plainText
+    ? plainText.split(/\s+/).length
+    : 0;
 }
 
-// SEO metadata
+/* ==========================================
+   SAFE ARTICLE HTML
+
+   Preserve supported editor formatting
+   without allowing unrestricted HTML/CSS.
+========================================== */
+
+function prepareArticleHtml(content: string) {
+  let headingCount = 0;
+
+  const transformHeading = (
+    tagName: string,
+    attribs: Record<string, string>
+  ) => ({
+    tagName,
+
+    attribs: {
+      ...attribs,
+      id: `section-${++headingCount}`,
+    },
+  });
+
+  const colorPatterns = [
+    /^#[0-9a-fA-F]{3}$/,
+    /^#[0-9a-fA-F]{6}$/,
+    /^rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)$/i,
+    /^(black|white|red|blue|green|yellow|orange|purple|gray|grey|transparent)$/i,
+  ];
+
+  const safeHtml = sanitizeHtml(content, {
+    allowedTags: [
+      ...new Set([
+        ...sanitizeHtml.defaults.allowedTags,
+
+        "img",
+        "span",
+        "figure",
+        "figcaption",
+        "iframe",
+
+        "u",
+        "s",
+        "del",
+        "mark",
+        "sub",
+        "sup",
+
+        "table",
+        "caption",
+        "thead",
+        "tbody",
+        "tfoot",
+        "tr",
+        "th",
+        "td",
+        "colgroup",
+        "col",
+      ]),
+    ],
+
+    allowedAttributes: {
+      ...sanitizeHtml.defaults.allowedAttributes,
+
+      "*": ["style"],
+
+      span: ["data-type", "data-latex"],
+      div: ["data-type", "data-latex"],
+
+      a: [
+        "href",
+        "name",
+        "target",
+        "rel",
+        "title",
+      ],
+
+      img: [
+        "src",
+        "alt",
+        "title",
+        "width",
+        "height",
+        "loading",
+        "decoding",
+      ],
+
+      iframe: [
+        "src",
+        "title",
+        "width",
+        "height",
+        "allow",
+        "allowfullscreen",
+        "loading",
+        "referrerpolicy",
+      ],
+
+      h1: ["id"],
+      h2: ["id"],
+      h3: ["id"],
+      h4: ["id"],
+      h5: ["id"],
+      h6: ["id"],
+
+      code: ["class"],
+      pre: ["class"],
+
+      td: ["colspan", "rowspan"],
+      th: ["colspan", "rowspan", "scope"],
+
+      col: ["span", "width"],
+
+      ol: ["start"],
+    },
+
+    allowedClasses: {
+      code: ["language-*"],
+      pre: ["language-*"],
+    },
+
+    /* SAFE CSS FORMATTING */
+
+    allowedStyles: {
+      "*": {
+        "text-align": [
+          /^(left|center|right|justify)$/,
+        ],
+
+        color: colorPatterns,
+
+        "background-color": colorPatterns,
+
+        "font-size": [
+          /^(?:1[0-9]|[2-5][0-9]|6[0-4])px$/,
+          /^(?:0\.[5-9]|[1-4](?:\.\d{1,2})?)rem$/,
+        ],
+
+        "font-weight": [
+          /^(normal|bold|[1-9]00)$/,
+        ],
+
+        "font-style": [
+          /^(normal|italic)$/,
+        ],
+
+        "text-decoration": [
+          /^(none|underline|line-through)$/,
+        ],
+
+        "vertical-align": [
+          /^(baseline|sub|super|middle|top|bottom)$/,
+        ],
+
+        "width": [
+          /^(?:[1-9][0-9]?|100)%$/,
+          /^\d{1,4}px$/,
+          /^auto$/,
+        ],
+
+        "max-width": [
+          /^(?:[1-9][0-9]?|100)%$/,
+          /^\d{1,4}px$/,
+        ],
+
+        height: [
+          /^\d{1,4}px$/,
+          /^auto$/,
+        ],
+      },
+    },
+
+    allowedSchemes: [
+      "http",
+      "https",
+      "mailto",
+    ],
+
+    allowedSchemesByTag: {
+      iframe: ["https"],
+    },
+
+    allowProtocolRelative: false,
+
+    allowedIframeHostnames: [
+      "www.youtube.com",
+      "www.youtube-nocookie.com",
+      "player.vimeo.com",
+    ],
+
+    allowIframeRelativeUrls: false,
+
+    transformTags: {
+      h1: transformHeading,
+      h2: transformHeading,
+      h3: transformHeading,
+      h4: transformHeading,
+      h5: transformHeading,
+      h6: transformHeading,
+
+      a: sanitizeHtml.simpleTransform(
+        "a",
+        {
+          rel: "noopener noreferrer",
+        }
+      ),
+
+      img: sanitizeHtml.simpleTransform(
+        "img",
+        {
+          loading: "lazy",
+          decoding: "async",
+        }
+      ),
+
+      iframe: sanitizeHtml.simpleTransform(
+        "iframe",
+        {
+          loading: "lazy",
+          referrerpolicy: "no-referrer",
+        }
+      ),
+    },
+  });
+
+  // Make wide technical tables horizontally
+  // scrollable on smaller screens.
+
+  return safeHtml
+    .replace(
+      /<table\b([^>]*)>/gi,
+      '<div class="journal-table-scroll" tabindex="0" role="region" aria-label="Scrollable article table"><table$1>'
+    )
+    .replace(
+      /<\/table>/gi,
+      "</table></div>"
+    );
+}
+
+/* ==========================================
+   SEO METADATA
+========================================== */
 
 export async function generateMetadata({
   params,
@@ -109,27 +472,74 @@ export async function generateMetadata({
   params: Params;
 }): Promise<Metadata> {
   const { slug } = await params;
+
   const article = await getArticle(slug);
 
   if (!article) {
     return {
       title: "Article Not Found | ELEVIT",
+
+      robots: {
+        index: false,
+        follow: true,
+      },
     };
   }
 
+  const pageUrl =
+    `${BASE_URL}/blog/${encodeURIComponent(slug)}`;
+
+  const title =
+    article.seoTitle || article.title;
+
+  const description =
+    article.metaDescription ||
+    `Read ${article.title} on the ELEVIT Journal.`;
+
   return {
-    title: article.seoTitle || `${article.title} | ELEVIT Journal`,
-    description:
-      article.metaDescription ||
-      `Read ${article.title} on the ELEVIT Journal.`,
+    title,
+    description,
+
+    alternates: {
+      canonical: pageUrl,
+    },
+
     openGraph: {
-      title: article.seoTitle || article.title,
-      description: article.metaDescription || "",
-      images: article.coverImage ? [article.coverImage] : [],
+      title,
+      description,
+
+      url: pageUrl,
+      siteName: "ELEVIT",
       type: "article",
+
+      images: article.coverImage
+        ? [article.coverImage]
+        : [],
+    },
+
+    twitter: {
+      card: article.coverImage
+        ? "summary_large_image"
+        : "summary",
+
+      title,
+      description,
+
+      images: article.coverImage
+        ? [article.coverImage]
+        : [],
+    },
+
+    robots: {
+      index: true,
+      follow: true,
     },
   };
 }
+
+/* ==========================================
+   INDIVIDUAL ARTICLE PAGE
+========================================== */
 
 export default async function PostPage({
   params,
@@ -137,275 +547,382 @@ export default async function PostPage({
   params: Params;
 }) {
   const { slug } = await params;
+
   const article = await getArticle(slug);
 
   if (!article) {
     notFound();
   }
 
-  // Sanitize HTML before rendering
+  const contentHtml =
+    prepareArticleHtml(article.content);
 
-  const contentHtml = sanitizeHtml(article.content, {
-    allowedTags: sanitizeHtml.defaults.allowedTags.concat([
-      "img",
-      "h1",
-      "h2",
-      "h3",
-      "span",
-      "figure",
-      "figcaption",
-      "iframe",
-    ]),
-    allowedAttributes: {
-      ...sanitizeHtml.defaults.allowedAttributes,
-      a: ["href", "name", "target", "rel"],
-      img: ["src", "alt", "title", "width", "height", "loading"],
-      iframe: ["src", "width", "height", "allow", "allowfullscreen"],
-      code: ["class"],
-      span: ["class"],
-      p: ["class"],
+  const wordCount =
+    getWordCount(contentHtml);
+
+  const readingMinutes = Math.max(
+    1,
+    Math.ceil(wordCount / 200)
+  );
+
+  const pageUrl =
+    `${BASE_URL}/blog/${encodeURIComponent(slug)}`;
+
+  const posts = await getAllPosts();
+
+  const otherArticles = posts
+    .filter((post) => post.slug !== slug)
+    .sort((a, b) => {
+      const dateA = Date.parse(a.date);
+      const dateB = Date.parse(b.date);
+
+      return (
+        (Number.isNaN(dateB) ? 0 : dateB) -
+        (Number.isNaN(dateA) ? 0 : dateA)
+      );
+    })
+    .slice(0, 3);
+
+  /* ==========================================
+     ARTICLE STRUCTURED DATA
+  ========================================== */
+
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+
+    headline: article.title,
+
+    description:
+      article.metaDescription ||
+      `Read ${article.title} on ELEVIT.`,
+
+    mainEntityOfPage: pageUrl,
+
+    ...(article.coverImage
+      ? {
+          image: article.coverImage,
+        }
+      : {}),
+
+    ...(article.author
+      ? {
+          author: {
+            "@type": "Person",
+            name: article.author,
+          },
+        }
+      : {}),
+
+    publisher: {
+      "@type": "Organization",
+      name: "ELEVIT",
+      url: BASE_URL,
     },
-    allowedSchemes: ["http", "https", "mailto"],
-    transformTags: {
-      a: sanitizeHtml.simpleTransform("a", {
-        rel: "noopener noreferrer",
-      }),
-    },
-  });
+
+    inLanguage: "en",
+
+    wordCount,
+  };
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#070B16] text-[#F8FAFC]">
+    <main
+      id="top"
+      className="elevit-paper min-h-screen"
+    >
 
-      {/* BACKGROUND ATMOSPHERE */}
-
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute left-1/2 top-[-300px] h-[600px] w-[850px] -translate-x-1/2 rounded-full bg-[#4D9BF5]/[0.09] blur-[150px]" />
-
-        <div className="absolute right-[-200px] top-[900px] h-[400px] w-[400px] rounded-full bg-[#9B7BFF]/[0.05] blur-[140px]" />
-      </div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(
+            structuredData
+          ).replace(/</g, "\\u003c"),
+        }}
+      />
 
       <Navbar />
 
-      {/* ARTICLE HEADER */}
+      {/* ==========================================
+          ARTICLE HEADER
+      ========================================== */}
 
-      <section className="relative px-6 pb-14 pt-40 sm:pt-48">
-        <div className="mx-auto max-w-4xl">
+      <header className="mx-auto w-full max-w-[1280px] px-5 pb-10 pt-28 sm:px-10 sm:pb-14 sm:pt-36">
 
-          <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-[#38DDF2]/20 bg-[#38DDF2]/[0.06] px-4 py-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#38DDF2] shadow-[0_0_10px_#38DDF2]" />
+        {/* RETURN TO JOURNAL */}
 
-            <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8DEBFA]">
-              THE ELEVIT JOURNAL
-            </span>
-          </div>
+        <Link
+          href="/blog"
+          className="group inline-flex min-h-11 items-center gap-2 text-sm text-graphite hover:text-terracotta"
+        >
 
-          <h1 className="text-4xl font-bold leading-[1.2] tracking-tight text-white sm:text-5xl md:text-6xl">
-            {article.title}
-          </h1>
-
-          {article.date && (
-            <div className="mt-9 flex items-center gap-3">
-              <div className="h-px w-8 bg-[#38DDF2]/60" />
-
-              <p className="text-sm tracking-wide text-[#8292AC]">
-                {article.date}
-              </p>
-            </div>
-          )}
-
-          {article.author && (
-            <p className="mt-4 text-sm text-[#8292AC]">
-              By {article.author}
-            </p>
-          )}
-
-          <div className="mt-12 h-px w-full bg-gradient-to-r from-[#38DDF2]/30 via-white/[0.08] to-transparent" />
-
-        </div>
-      </section>
-
-      {/* COVER IMAGE */}
-
-      {article.coverImage && (
-        <section className="relative px-6 pb-12">
-          <div className="mx-auto max-w-4xl">
-            <img
-              src={article.coverImage}
-              alt={article.title}
-              className="max-h-[500px] w-full rounded-2xl border border-white/[0.08] object-cover"
-            />
-          </div>
-        </section>
-      )}
-
-      {/* ARTICLE CONTENT */}
-
-      <article className="relative px-6 pb-28">
-        <div className="mx-auto max-w-4xl">
-
-          <div
-            className="
-              article-content
-
-              [&_h1]:mb-7
-              [&_h1]:mt-14
-              [&_h1]:text-3xl
-              [&_h1]:font-bold
-              [&_h1]:tracking-tight
-              [&_h1]:text-white
-
-              [&_h2]:mb-6
-              [&_h2]:mt-14
-              [&_h2]:border-l-2
-              [&_h2]:border-[#38DDF2]
-              [&_h2]:pl-5
-              [&_h2]:text-2xl
-              [&_h2]:font-bold
-              [&_h2]:tracking-tight
-              [&_h2]:text-white
-              sm:[&_h2]:text-3xl
-
-              [&_h3]:mb-4
-              [&_h3]:mt-10
-              [&_h3]:text-xl
-              [&_h3]:font-semibold
-              [&_h3]:text-[#BCEFFF]
-
-              [&_p]:mb-7
-              [&_p]:text-base
-              [&_p]:leading-[2]
-              [&_p]:text-[#A9B8CC]
-              sm:[&_p]:text-[17px]
-
-              [&_strong]:font-semibold
-              [&_strong]:text-white
-
-              [&_em]:text-[#C4B5FD]
-
-              [&_a]:font-medium
-              [&_a]:text-[#38DDF2]
-              [&_a]:underline
-              [&_a]:decoration-[#38DDF2]/30
-              [&_a]:underline-offset-4
-              hover:[&_a]:text-[#9B7BFF]
-
-              [&_ul]:mb-8
-              [&_ul]:list-disc
-              [&_ul]:space-y-3
-              [&_ul]:pl-7
-              [&_ul]:text-[#A9B8CC]
-
-              [&_ol]:mb-8
-              [&_ol]:list-decimal
-              [&_ol]:space-y-3
-              [&_ol]:pl-7
-              [&_ol]:text-[#A9B8CC]
-
-              [&_li]:pl-2
-              [&_li]:leading-8
-              [&_li::marker]:text-[#38DDF2]
-
-              [&_blockquote]:my-10
-              [&_blockquote]:border-l-2
-              [&_blockquote]:border-[#9B7BFF]
-              [&_blockquote]:rounded-r-2xl
-              [&_blockquote]:bg-[#9B7BFF]/[0.06]
-              [&_blockquote]:px-7
-              [&_blockquote]:py-6
-
-              [&_blockquote_p]:mb-0
-              [&_blockquote_p]:text-[#C4B5FD]
-
-              [&_hr]:my-12
-              [&_hr]:border-white/[0.08]
-
-              [&_pre]:my-9
-              [&_pre]:overflow-x-auto
-              [&_pre]:rounded-2xl
-              [&_pre]:border
-              [&_pre]:border-white/[0.08]
-              [&_pre]:bg-[#111827]
-              [&_pre]:p-6
-              [&_pre]:text-sm
-              [&_pre]:leading-7
-              [&_pre]:text-[#BCEFFF]
-
-              [&_code]:rounded-md
-              [&_code]:bg-white/[0.06]
-              [&_code]:px-1.5
-              [&_code]:py-1
-              [&_code]:font-mono
-              [&_code]:text-sm
-              [&_code]:text-[#38DDF2]
-
-              [&_pre_code]:bg-transparent
-              [&_pre_code]:p-0
-              [&_pre_code]:text-inherit
-
-              [&_img]:my-10
-              [&_img]:h-auto
-              [&_img]:w-full
-              [&_img]:rounded-2xl
-              [&_img]:border
-              [&_img]:border-white/[0.08]
-            "
-            dangerouslySetInnerHTML={{ __html: contentHtml }}
+          <ArrowLeft
+            size={17}
+            aria-hidden="true"
+            className="motion-safe:transition-transform motion-safe:group-hover:-translate-x-1"
           />
 
-          {/* ARTICLE END */}
+          Back to Journal
 
-          <div className="mt-16 border-t border-white/[0.08] pt-10">
+        </Link>
 
-            <div className="flex items-center gap-3">
-              <div className="h-2 w-2 rounded-full bg-[#38DDF2] shadow-[0_0_12px_#38DDF2]" />
+        {/* ARTICLE MASTHEAD */}
 
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8292AC]">
-                End of article
-              </p>
-            </div>
+        <div className="mx-auto mt-7 max-w-5xl border-t border-pencil pt-8 text-center sm:mt-10 sm:pt-12">
 
-            <p className="mt-4 text-sm leading-7 text-[#718096]">
-              Keep exploring. Keep questioning. Keep building.
-            </p>
+          <p className="elevit-label text-terracotta">
 
-            <LinkBack />
+            The ELEVIT Journal
+
+          </p>
+
+          <h1 className="mt-5 font-editorial text-[clamp(2.35rem,5.7vw,4.8rem)] font-bold leading-[1.12] tracking-[-0.045em] text-ink">
+
+            {article.title}
+
+          </h1>
+
+          {/* ARTICLE METADATA */}
+
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-sm text-graphite">
+
+            {article.author && (
+
+              <span className="font-medium text-ink">
+
+                By {article.author}
+
+              </span>
+
+            )}
+
+            {article.date && (
+              <span>
+                {article.date}
+              </span>
+            )}
+
+            <span className="inline-flex items-center gap-2">
+
+              <Clock
+                size={16}
+                className="text-terracotta"
+                aria-hidden="true"
+              />
+
+              {readingMinutes} min read
+
+            </span>
 
           </div>
 
-        </div>
-      </article>
-
-      {/* FOOTER */}
-
-      <footer className="relative border-t border-white/[0.06] px-6 py-10">
-        <div className="mx-auto max-w-7xl text-center">
-
-          <p className="text-sm text-[#718096]">
-            <span className="font-semibold text-[#38DDF2]">
-              ELEVIT
-            </span>
-            {" "}· By Elevate Orbit
-          </p>
-
-          <p className="mt-2 text-xs text-[#526078]">
-            Learn. Build. Grow.
-          </p>
+          <div className="mx-auto mt-8 h-px w-16 bg-desk-accent-fill" />
 
         </div>
-      </footer>
+
+      </header>
+
+      {/* ==========================================
+          ORIGINAL ARTICLE COVER IMAGE
+      ========================================== */}
+
+      {article.coverImage && (
+
+        <section
+          aria-label="Article cover"
+          className="mx-auto mb-12 w-full max-w-[1150px] px-5 sm:mb-16 sm:px-10"
+        >
+
+          <figure className="overflow-hidden border border-pencil bg-ivory">
+
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={article.coverImage}
+              alt={`Cover image for ${article.title}`}
+              loading="eager"
+              decoding="async"
+              className="block max-h-[620px] w-full object-contain"
+            />
+
+          </figure>
+
+        </section>
+
+      )}
+
+      {/* ==========================================
+          ARTICLE READING EXPERIENCE
+      ========================================== */}
+
+      <ArticleReading
+        key={slug}
+        contentHtml={contentHtml}
+      />
+
+      {/* ==========================================
+          MORE PUBLISHED ARTICLES
+      ========================================== */}
+
+      {otherArticles.length > 0 && (
+
+        <section className="mx-auto max-w-[1280px] px-5 pb-16 sm:px-10">
+
+          <div className="border-t border-pencil pt-10">
+
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-5">
+
+              <div>
+
+                <p className="elevit-label text-terracotta">
+
+                  From the editorial desk
+
+                </p>
+
+                <h2 className="mt-3 font-editorial text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+
+                  Continue exploring.
+
+                </h2>
+
+              </div>
+
+              <Link
+                href="/blog"
+                className="elevit-link"
+              >
+
+                All stories
+
+                <ArrowUpRight
+                  size={18}
+                  aria-hidden="true"
+                />
+
+              </Link>
+
+            </div>
+
+            <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+
+              {otherArticles.map((post) => (
+
+                <article
+                  key={post.slug}
+                  className="min-w-0 border-b border-pencil pb-6"
+                >
+
+                  <Link
+                    href={`/blog/${post.slug}`}
+                    className="group block"
+                  >
+
+                    {post.coverImage && (
+
+                      <div className="aspect-[16/10] overflow-hidden bg-ivory">
+
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={post.coverImage}
+                          alt={`Cover image for ${post.title}`}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.03]"
+                        />
+
+                      </div>
+
+                    )}
+
+                    <p className="mt-4 text-xs text-graphite">
+
+                      {post.date}
+
+                    </p>
+
+                    <h3 className="mt-3 font-editorial text-2xl font-bold leading-tight text-ink group-hover:text-terracotta">
+
+                      {post.title}
+
+                    </h3>
+
+                    {post.excerpt && (
+
+                      <p className="mt-3 line-clamp-3 text-sm leading-7 text-graphite">
+
+                        {post.excerpt}
+
+                      </p>
+
+                    )}
+
+                    <div className="mt-5 flex items-center gap-2 text-sm font-medium text-terracotta">
+
+                      Read article
+
+                      <ArrowUpRight
+                        size={17}
+                        aria-hidden="true"
+                        className="motion-safe:transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-hover:-translate-y-1"
+                      />
+
+                    </div>
+
+                  </Link>
+
+                </article>
+
+              ))}
+
+            </div>
+
+          </div>
+
+        </section>
+
+      )}
+
+      {/* ==========================================
+          RETURN TO JOURNAL
+      ========================================== */}
+
+      <section className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-5 px-5 pb-12 sm:px-10">
+
+        <Link
+          href="/blog"
+          className="elevit-primary"
+        >
+
+          <ArrowLeft
+            size={17}
+            aria-hidden="true"
+          />
+
+          Back to Journal
+
+        </Link>
+
+        <a
+          href="#top"
+          className="elevit-link"
+        >
+
+          Back to top
+
+          <ArrowUp
+            size={16}
+            aria-hidden="true"
+          />
+
+        </a>
+
+      </section>
+
+      {/* ==========================================
+          FOOTER
+      ========================================== */}
+
+      <Footer />
 
     </main>
-  );
-}
-
-function LinkBack() {
-  return (
-    <a
-      href="/blog"
-      className="mt-7 inline-flex items-center gap-2 rounded-xl border border-[#38DDF2]/20 bg-[#38DDF2]/[0.06] px-5 py-3 text-sm font-medium text-[#38DDF2] transition duration-300 hover:border-[#38DDF2]/40 hover:bg-[#38DDF2]/[0.12]"
-    >
-      Back to Journal
-      <span aria-hidden="true">→</span>
-    </a>
   );
 }

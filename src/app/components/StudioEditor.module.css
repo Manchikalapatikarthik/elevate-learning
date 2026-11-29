@@ -1,0 +1,176 @@
+
+/* ELEVIT STUDIO — WRITING WORKSPACE */
+
+.editor {
+    min-height: 540px;
+    padding: 36px 42px;
+    outline: none;
+    background: #fffdf7;
+    cursor: text;
+  }
+  
+  /* EMPTY DOCUMENT */
+  
+  .editor :global(p.is-editor-empty:first-child::before) {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: #8b897f;
+    pointer-events: none;
+  }
+  
+  /* EDITOR SELECTION */
+  
+  .editor ::selection {
+    background: #ffe066;
+    color: #22241f;
+  }
+  
+  /* SELECTED IMAGE */
+  
+  .editor :global(.ProseMirror-selectednode) {
+    outline: 2px solid #ad493a;
+    outline-offset: 4px;
+  }
+  
+  .editor img {
+    max-width: 100%;
+    height: auto;
+    cursor: pointer;
+  }
+  
+  /* TABLE EDITING */
+  
+  .editor :global(.tableWrapper) {
+    max-width: 100%;
+    overflow-x: auto;
+    margin: 24px 0;
+  }
+  
+  .editor table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin: 0;
+    overflow: hidden;
+  }
+  
+  .editor td,
+  .editor th {
+    position: relative;
+    border: 1px solid #dcd8ce;
+    padding: 10px 12px;
+    min-width: 70px;
+    vertical-align: top;
+  }
+  
+  .editor th {
+    background: #eae4d8;
+    font-weight: 700;
+  }
+  
+  .editor td p,
+  .editor th p {
+    margin: 0;
+  }
+  
+  .editor :global(.selectedCell)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: rgba(173, 73, 58, 0.12);
+  }
+  
+  .editor :global(.column-resize-handle) {
+    position: absolute;
+    top: 0;
+    right: -2px;
+    bottom: -2px;
+    width: 4px;
+    background: #ad493a;
+    pointer-events: none;
+  }
+  
+  .editor:global(.resize-cursor) {
+    cursor: col-resize;
+  }
+  
+  /* FORMATTING TOOLBAR */
+  
+  .toolbarButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 7px;
+    color: #44453f;
+    background: transparent;
+    border: 1px solid transparent;
+    transition:
+      background 150ms,
+      color 150ms,
+      border-color 150ms;
+  }
+  
+  .toolbarButton:hover {
+    color: #ad493a;
+    background: #eee8dc;
+  }
+  
+  .toolbarButton[data-active="true"] {
+    background: #eae0d3;
+    border-color: #dcd8ce;
+    color: #ad493a;
+  }
+  
+  .toolbarButton:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  
+  .toolbarButton:focus-visible {
+    outline: 2px solid #ad493a;
+    outline-offset: 2px;
+  }
+  
+  /* FORM CONTROLS */
+  
+  .field {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid #dcd8ce;
+    background: #fffdf7;
+    color: #22241f;
+    font-size: 14px;
+  }
+  
+  .field:focus {
+    outline: 2px solid #ad493a;
+    outline-offset: 2px;
+  }
+  
+  .field::placeholder {
+    color: #8b897f;
+  }
+  
+  .field:disabled {
+    opacity: 0.6;
+  }
+  
+  @media (max-width: 640px) {
+    .editor {
+      padding: 24px 17px;
+      min-height: 420px;
+    }
+  }
+  
+  @media (prefers-reduced-motion: reduce) {
+    .toolbarButton {
+      transition: none;
+    }
+  }
+  

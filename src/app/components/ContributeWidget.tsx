@@ -9,8 +9,8 @@ import { signInWithGoogle } from "../../lib/studentAuth";
 
 const EMAIL = "elevateorbit.contribute@gmail.com";
 const contributionUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(EMAIL)}&su=${encodeURIComponent("Contribution to Elevate Orbit")}`;
-const focus = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#AD493A]";
-const primary = `flex min-h-12 w-full items-center justify-center gap-3 border border-[#AD493A] bg-[#AD493A] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#923C30] ${focus}`;
+const focus = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-terracotta";
+const primary = `flex min-h-12 w-full items-center justify-center gap-3 border border-terracotta bg-desk-accent-fill px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#923C30] ${focus}`;
 
 type Stage = "sign-in" | "contribute" | null;
 
@@ -146,7 +146,7 @@ export default function ContributeWidget() {
       aria-describedby={descriptionId}
       onCancel={(event) => { event.preventDefault(); closePopups(); }}
       onClick={(event) => { if (event.target === event.currentTarget) closePopups(); }}
-      className="fixed inset-0 m-auto max-h-[90dvh] w-[92vw] max-w-[480px] overflow-y-auto overscroll-contain border border-[#DCD8CE] bg-[#F6F3EA] p-0 text-[#22241F] shadow-xl backdrop:bg-[#22241F]/45 backdrop:backdrop-blur-[2px]"
+      className="fixed inset-0 m-auto max-h-[90dvh] w-[92vw] max-w-[480px] overflow-y-auto overscroll-contain border border-pencil bg-paper p-0 text-ink shadow-xl backdrop:bg-desk-ink-fill/45 backdrop:backdrop-blur-[2px]"
     >
       {stage && (
         <motion.div
@@ -156,46 +156,46 @@ export default function ContributeWidget() {
           transition={{ duration: reducedMotion ? 0 : 0.24, ease: "easeOut" }}
           className="p-5 sm:p-8"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-[#DCD8CE] pb-2">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.13em] text-[#6B6A61]">A note from the Study Desk</p>
-            <button ref={closeRef} type="button" onClick={closePopups} aria-label="Close contribution popup" className={`flex h-11 w-11 shrink-0 items-center justify-center text-[#22241F] hover:bg-[#E9E3D8] hover:text-[#AD493A] ${focus}`}><X size={21} aria-hidden="true" /></button>
+          <div className="flex items-center justify-between gap-2 border-b border-pencil pb-2">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.13em] text-graphite">A note from the Study Desk</p>
+            <button ref={closeRef} type="button" onClick={closePopups} aria-label="Close contribution popup" className={`flex h-11 w-11 shrink-0 items-center justify-center text-ink hover:bg-[#E9E3D8] hover:text-terracotta ${focus}`}><X size={21} aria-hidden="true" /></button>
           </div>
 
           <NotebookSketch />
           <h2 id={titleId} className="font-serif text-[clamp(1.7rem,5vw,2.35rem)] font-bold leading-[1.12] tracking-tight" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
             {stage === "sign-in" ? "Good notes deserve to be shared." : "Help fellow students learn."}
           </h2>
-          <p id={descriptionId} className="mt-3 text-sm leading-6 text-[#6B6A61]">
+          <p id={descriptionId} className="mt-3 text-sm leading-6 text-graphite">
             {stage === "sign-in" ? "Have handwritten notes or useful study resources? Sign in with Google to contribute to ELEVIT." : "Share notes, study material, question papers and other academic resources with the ELEVIT community."}
           </p>
 
           {stage === "sign-in" ? (
             <>
-              <button type="button" onClick={handleGoogleSignIn} disabled={signingIn} aria-busy={signingIn} className={`mt-6 flex min-h-12 w-full items-center justify-center gap-3 border border-[#22241F] bg-[#FFFDF7] px-4 py-3 text-sm font-semibold text-[#22241F] transition-colors hover:border-[#AD493A] hover:text-[#AD493A] disabled:cursor-not-allowed disabled:opacity-60 ${focus}`}>
-                {signingIn ? <><span aria-hidden="true" className="h-5 w-5 rounded-full border-2 border-[#AD493A] border-t-transparent motion-safe:animate-spin" /> Signing in…</> : <><GoogleIcon /> Continue with Google <ArrowUpRight size={16} aria-hidden="true" /></>}
+              <button type="button" onClick={handleGoogleSignIn} disabled={signingIn} aria-busy={signingIn} className={`mt-6 flex min-h-12 w-full items-center justify-center gap-3 border border-ink bg-ivory px-4 py-3 text-sm font-semibold text-ink transition-colors hover:border-terracotta hover:text-terracotta disabled:cursor-not-allowed disabled:opacity-60 ${focus}`}>
+                {signingIn ? <><span aria-hidden="true" className="h-5 w-5 rounded-full border-2 border-terracotta border-t-transparent motion-safe:animate-spin" /> Signing in…</> : <><GoogleIcon /> Continue with Google <ArrowUpRight size={16} aria-hidden="true" /></>}
               </button>
-              {error && <p role="alert" className="mt-3 text-sm leading-6 text-[#AD493A]">{error}</p>}
+              {error && <p role="alert" className="mt-3 text-sm leading-6 text-terracotta">{error}</p>}
             </>
           ) : (
             <>
-              <div className="mt-5 border-t border-[#DCD8CE]">
-                <div className="flex items-center gap-3 border-b border-[#DCD8CE] py-3">
-                  <FileText size={22} className="shrink-0 text-[#AD493A]" aria-hidden="true" />
-                  <div><p className="text-sm font-semibold">Notes &amp; Study Material</p><p className="mt-1 text-xs leading-5 text-[#6B6A61]">PDFs, handwritten notes and resources</p></div>
+              <div className="mt-5 border-t border-pencil">
+                <div className="flex items-center gap-3 border-b border-pencil py-3">
+                  <FileText size={22} className="shrink-0 text-terracotta" aria-hidden="true" />
+                  <div><p className="text-sm font-semibold">Notes &amp; Study Material</p><p className="mt-1 text-xs leading-5 text-graphite">PDFs, handwritten notes and resources</p></div>
                 </div>
-                <div className="flex items-center gap-3 border-b border-[#DCD8CE] py-3">
-                  <Upload size={22} className="shrink-0 text-[#AD493A]" aria-hidden="true" />
-                  <div><p className="text-sm font-semibold">Question Papers</p><p className="mt-1 text-xs leading-5 text-[#6B6A61]">Previous papers and practice material</p></div>
+                <div className="flex items-center gap-3 border-b border-pencil py-3">
+                  <Upload size={22} className="shrink-0 text-terracotta" aria-hidden="true" />
+                  <div><p className="text-sm font-semibold">Question Papers</p><p className="mt-1 text-xs leading-5 text-graphite">Previous papers and practice material</p></div>
                 </div>
               </div>
               <a href={contributionUrl} target="_blank" rel="noopener noreferrer" className={`mt-5 ${primary}`}><Mail size={18} aria-hidden="true" /> Send Contribution <ArrowUpRight size={16} aria-hidden="true" /></a>
-              <p className="mt-2 text-center text-xs leading-5 text-[#6B6A61]">Opens Gmail. Attach your study material before sending.</p>
-              <p className="mt-2 break-all text-center text-xs text-[#6B6A61]">Signed in as {auth.currentUser?.email ?? "your Google account"}</p>
+              <p className="mt-2 text-center text-xs leading-5 text-graphite">Opens Gmail. Attach your study material before sending.</p>
+              <p className="mt-2 break-all text-center text-xs text-graphite">Signed in as {auth.currentUser?.email ?? "your Google account"}</p>
             </>
           )}
 
-          <button type="button" onClick={closePopups} className={`mt-2 flex min-h-11 w-full items-center justify-center text-sm text-[#6B6A61] underline-offset-4 hover:text-[#22241F] hover:underline ${focus}`}>Maybe later</button>
-          <p className="border-t border-[#DCD8CE] pt-3 text-center text-xs text-[#6B6A61]">Built by a student, for students.</p>
+          <button type="button" onClick={closePopups} className={`mt-2 flex min-h-11 w-full items-center justify-center text-sm text-graphite underline-offset-4 hover:text-ink hover:underline ${focus}`}>Maybe later</button>
+          <p className="border-t border-pencil pt-3 text-center text-xs text-graphite">Built by a student, for students.</p>
         </motion.div>
       )}
     </dialog>

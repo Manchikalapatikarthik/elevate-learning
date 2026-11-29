@@ -1,0 +1,493 @@
+
+/* ==========================================
+   ELEVIT JOURNAL — ARTICLE TYPOGRAPHY
+========================================== */
+
+.content {
+  min-width: 0;
+  color: #22241f;
+
+  font-family:
+    var(--font-inter),
+    Arial,
+    sans-serif;
+
+  font-size: 17px;
+  line-height: 1.9;
+
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   PARAGRAPHS
+========================================== */
+
+.content p {
+  margin: 0 0 1.6em;
+}
+
+.content strong,
+.content b {
+  font-weight: 700;
+}
+
+.content em,
+.content i {
+  font-style: italic;
+}
+
+.content u {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.content s,
+.content del {
+  text-decoration: line-through;
+}
+
+/* ==========================================
+   HEADINGS
+========================================== */
+
+.content h1,
+.content h2,
+.content h3,
+.content h4,
+.content h5,
+.content h6 {
+  color: #22241f;
+
+  font-family: Georgia, serif;
+
+  font-weight: 700;
+  line-height: 1.25;
+
+  scroll-margin-top: 150px;
+}
+
+.content h1 {
+  margin: 1.8em 0 0.8em;
+  font-size: clamp(2rem, 4vw, 3rem);
+  letter-spacing: -0.04em;
+}
+
+.content h2 {
+  margin: 2em 0 0.8em;
+  font-size: clamp(1.7rem, 3vw, 2.25rem);
+  letter-spacing: -0.03em;
+}
+
+.content h3 {
+  margin: 1.7em 0 0.7em;
+  font-size: 1.45rem;
+}
+
+.content h4 {
+  margin: 1.5em 0 0.6em;
+  font-size: 1.2rem;
+}
+
+.content h5,
+.content h6 {
+  margin: 1.4em 0 0.6em;
+  font-size: 1.05rem;
+}
+
+.content > :first-child {
+  margin-top: 0;
+}
+
+.content > :last-child {
+  margin-bottom: 0;
+}
+
+/* ==========================================
+   LINKS
+========================================== */
+
+.content a {
+  color: #ad493a;
+  font-weight: 500;
+
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.content a:hover {
+  color: #783326;
+}
+
+/* ==========================================
+   LISTS
+========================================== */
+
+.content ul,
+.content ol {
+  margin: 1.4em 0 1.8em;
+  padding-left: 1.7em;
+}
+
+.content ul {
+  list-style: disc;
+}
+
+.content ol {
+  list-style: decimal;
+}
+
+.content li {
+  margin-bottom: 0.6em;
+  padding-left: 0.2em;
+}
+
+.content li::marker {
+  color: #ad493a;
+}
+
+.content li p {
+  margin-bottom: 0.5em;
+}
+
+.content li ul,
+.content li ol {
+  margin-top: 0.6em;
+  margin-bottom: 0.6em;
+}
+
+/* ==========================================
+   QUOTATIONS AND TECHNICAL NOTES
+========================================== */
+
+.content blockquote {
+  margin: 2em 0;
+  padding: 1.4em 1.6em;
+
+  border-left: 3px solid #ad493a;
+
+  background: #ebe5d9;
+
+  color: #3f4039;
+
+  font-family: Georgia, serif;
+  font-size: 1.12em;
+}
+
+.content blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+/* ==========================================
+   IMAGES
+========================================== */
+
+.content img {
+  display: inline-block;
+
+  max-width: 100%;
+  height: auto;
+
+  margin-top: 0.8em;
+  margin-bottom: 0.8em;
+
+  object-fit: contain;
+  vertical-align: middle;
+}
+
+.content > img {
+  display: block;
+  margin: 2em auto;
+}
+
+.content figure {
+  max-width: 100%;
+  margin: 2.2em 0;
+}
+
+.content figure img {
+  display: block;
+
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.content figcaption {
+  margin-top: 0.9em;
+
+  color: #6b6a61;
+
+  font-size: 0.8em;
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* ==========================================
+   TECHNICAL TABLES
+========================================== */
+
+.content :global(.journal-table-scroll) {
+  width: 100%;
+  max-width: 100%;
+
+  margin: 2em 0;
+
+  overflow-x: auto;
+}
+
+.content table {
+  width: 100%;
+  min-width: 360px;
+
+  border-collapse: collapse;
+
+  background: #fffdf7;
+
+  font-size: 0.88em;
+  line-height: 1.65;
+}
+
+.content th,
+.content td {
+  border: 1px solid #dcd8ce;
+
+  padding: 0.8em 1em;
+
+  text-align: left;
+  vertical-align: top;
+}
+
+.content th {
+  color: #22241f;
+  background: #eae4d8;
+
+  font-weight: 700;
+}
+
+.content tbody tr:nth-child(even) {
+  background: #f6f3ea;
+}
+
+.content td p,
+.content th p {
+  margin: 0;
+}
+
+.content caption {
+  margin-bottom: 0.8em;
+  color: #6b6a61;
+  text-align: left;
+}
+
+/* ==========================================
+   PROGRAMMING CODE
+========================================== */
+
+.content pre {
+  margin: 2em 0;
+  padding: 1.5em;
+
+  max-width: 100%;
+  overflow-x: auto;
+
+  background: #22241f;
+  color: #f6f3ea;
+
+  border-radius: 4px;
+
+  font-family:
+    var(--font-geist-mono),
+    Consolas,
+    monospace;
+
+  font-size: 13px;
+  line-height: 1.8;
+
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.content code {
+  background: #eae4d8;
+  color: #924033;
+
+  border-radius: 3px;
+
+  padding: 0.16em 0.35em;
+
+  font-family:
+    var(--font-geist-mono),
+    Consolas,
+    monospace;
+
+  font-size: 0.85em;
+}
+
+.content pre code {
+  color: inherit;
+  background: transparent;
+
+  padding: 0;
+
+  font-size: inherit;
+  white-space: inherit;
+}
+
+/* ==========================================
+   ENGINEERING TEXT FORMATTING
+========================================== */
+
+.content sup,
+.content sub {
+  font-size: 0.75em;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+
+.content sup {
+  top: -0.5em;
+}
+
+.content sub {
+  bottom: -0.25em;
+}
+
+.content mark {
+  background: #ffe066;
+  color: #22241f;
+  padding: 0.08em 0.15em;
+}
+
+.content hr {
+  margin: 3em 0;
+  border: 0;
+  border-top: 1px solid #dcd8ce;
+}
+
+/* ==========================================
+   VIDEO EMBEDS
+========================================== */
+
+.content iframe {
+  display: block;
+
+  width: 100%;
+  max-width: 100%;
+
+  height: auto;
+  aspect-ratio: 16 / 9;
+
+  margin: 2em 0;
+
+  border: 0;
+}
+
+/* ==========================================
+   ACCESSIBILITY
+========================================== */
+
+.content a:focus-visible,
+.content :global(.journal-table-scroll):focus-visible {
+  outline: 2px solid #ad493a;
+  outline-offset: 4px;
+}
+
+/* ==========================================
+   MOBILE READING
+========================================== */
+
+@media (max-width: 640px) {
+  .content {
+    font-size: 16px;
+    line-height: 1.85;
+  }
+
+  .content h1 {
+    font-size: 2rem;
+  }
+
+  .content h2 {
+    font-size: 1.65rem;
+  }
+
+  .content h3 {
+    font-size: 1.35rem;
+  }
+
+  .content blockquote {
+    padding: 1em 1.2em;
+  }
+
+  .content pre {
+    padding: 1em;
+    font-size: 12px;
+  }
+
+  .content th,
+  .content td {
+    padding: 0.65em 0.8em;
+  }
+}
+
+
+/* ELEVIT TECHNICAL PUBLISHING */
+
+.content :global([data-type="block-math"]) {
+display: block;
+      max-width: 100%;
+      overflow-x: auto;
+      margin: 1.6em 0;
+      padding: 0.8em;
+      text-align: center;
+}
+
+.content :global([data-type="inline-math"]) {
+display: inline-block;
+      vertical-align: middle;
+      max-width: 100%;
+}
+
+.content :global(.tiptap-mathematics-render--editable) {
+cursor: pointer;
+}
+
+.content :global(.hljs-keyword),
+.content :global(.hljs-selector-tag) {
+color: #D5A6FF;
+}
+
+.content :global(.hljs-string),
+.content :global(.hljs-addition) {
+color: #B8D99A;
+}
+
+.content :global(.hljs-number),
+.content :global(.hljs-literal) {
+color: #F6C177;
+}
+
+.content :global(.hljs-comment),
+.content :global(.hljs-quote) {
+color: #ADB5A2;
+      font-style: italic;
+}
+
+.content :global(.hljs-title),
+.content :global(.hljs-function) {
+color: #A7D8FF;
+}
+
+.content :global(.hljs-built_in),
+.content :global(.hljs-type) {
+color: #F2B8A2;
+}
+
+.content :global(.hljs-meta),
+.content :global(.hljs-attr) {
+color: #EBCB8B;
+}
+
+.content :global(.hljs-variable),
+.content :global(.hljs-params) {
+color: #F6F3EA;
+}

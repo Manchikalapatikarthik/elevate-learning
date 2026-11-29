@@ -1,13 +1,34 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import {
-  BookOpen, Plus, ArrowLeft, FileText, Eye, Clock, Globe,
-  RefreshCw, Image as ImageIcon, Pencil, Trash2, Search,
-  X, ExternalLink, Archive,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
+import Link from "next/link";
+
+import {
+  Archive,
+  ArrowLeft,
+  ArrowUpRight,
+  BookOpen,
+  Clock,
+  Eye,
+  FileText,
+  Globe,
+  Image as ImageIcon,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  X,
 } from "lucide-react";
+
+import StudioPreview from "../../components/StudioPreview";
 
 type Article = {
   id: string;
@@ -26,86 +47,185 @@ type Article = {
 
 type Filter = "all" | "draft" | "published";
 
-export default function JournalManagerPage() {
-  const [articles, setArticles] = useState<Article[]>([]);
-  const [filter, setFilter] = useState<Filter>("all");
-  const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("all");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
-  const [busyId, setBusyId] = useState("");
-  const [preview, setPreview] = useState<Article | null>(null);
+function formatDate(value?: string | null) {
+  if (!value) return "—";
 
-  async function fetchArticles() {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
+  return date.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+const actionClass =
+  "inline-flex min-h-11 items-center gap-2 text-sm font-medium transition-colors hover:text-terracotta disabled:opacity-40";
+
+export default function JournalManagerPage() {
+  const [articles, setArticles] =
+    useState<Article[]>([]);
+
+  const [filter, setFilter] =
+    useState<Filter>("all");
+
+  const [search, setSearch] =
+    useState("");
+
+  const [categoryFilter, setCategoryFilter] =
+    useState("all");
+
+  const [sort, setSort] =
+    useState("updated");
+
+  const [loading, setLoading] =
+    useState(true);
+
+  const [error, setError] =
+    useState("");
+
+  const [message, setMessage] =
+    useState("");
+
+  const [busyId, setBusyId] =
+    useState("");
+
+  const [preview, setPreview] =
+    useState<Article | null>(null);
+
+  /* LOAD ARTICLE COLLECTION */
+
+  const fetchArticles = useCallback(async () => {
     setLoading(true);
     setError("");
 
     try {
-      const response = await fetch("/api/admin/articles", {
-        method: "GET",
-        credentials: "include",
-        cache: "no-store",
-      });
+      const response = await fetch(
+        "/api/admin/articles",
+        {
+          credentials: "include",
+          cache: "no-store",
+        }
+      );
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Unable to load articles.");
+        throw new Error(
+          data.error || "Unable to load articles."
+        );
       }
 
-      setArticles(data.articles || []);
+      setArticles(
+        Array.isArray(data.articles)
+          ? data.articles
+          : []
+      );
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Something went wrong."
+        err instanceof Error
+          ? err.message
+          : "Unable to load articles."
       );
     } finally {
       setLoading(false);
     }
-  }
-
-  useEffect(() => {
-    fetchArticles();
   }, []);
 
-  const drafts = articles.filter((a) => a.status === "draft");
-  const published = articles.filter((a) => a.status === "published");
+  useEffect(() => {
+    void fetchArticles();
+  }, [fetchArticles]);
+
+  /* EDITORIAL STATISTICS */
+
+  const drafts = articles.filter(
+    (article) => article.status === "draft"
+  );
+
+  const published = articles.filter(
+    (article) => article.status === "published"
+  );
 
   const categories = useMemo(
-    () => Array.from(new Set(articles.map((a) => a.category).filter(Boolean))).sort(),
+    () =>
+      Array.from(
+        new Set(
+          articles
+            .map((article) => article.category)
+            .filter(Boolean)
+        )
+      ).sort(),
     [articles]
   );
 
-  const filteredArticles = articles.filter((article) => {
-    const matchesStatus = filter === "all" || article.status === filter;
+  /* SEARCH, FILTER AND SORT */
+
+  const filteredArticles = useMemo(() => {
     const term = search.trim().toLowerCase();
 
-    const matchesSearch =
-      !term ||
-      article.title.toLowerCase().includes(term) ||
-      article.slug.toLowerCase().includes(term) ||
-      article.excerpt.toLowerCase().includes(term) ||
-      article.author.toLowerCase().includes(term);
+    const results = articles.filter((article) => {
+      const text = [
+        article.title,
+        article.slug,
+        article.excerpt,
+        article.author,
+        article.category,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
 
-    const matchesCategory =
-      categoryFilter === "all" || article.category === categoryFilter;
+      const matchesSearch =
+        !term || text.includes(term);
 
-    return matchesStatus && matchesSearch && matchesCategory;
-  });
+      const matchesStatus =
+        filter === "all" ||
+        article.status === filter;
 
-  function formatDate(date?: string | null) {
-    if (!date) return "Date unavailable";
+      const matchesCategory =
+        categoryFilter === "all" ||
+        article.category === categoryFilter;
 
-    return new Date(date).toLocaleDateString("en-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
+      return (
+        matchesSearch &&
+        matchesStatus &&
+        matchesCategory
+      );
     });
-  }
 
-  async function deleteArticle(article: Article) {
+    return results.sort((a, b) => {
+      if (sort === "title") {
+        return a.title.localeCompare(b.title);
+      }
+
+      const dateA =
+        Date.parse(a.updatedAt || "") || 0;
+
+      const dateB =
+        Date.parse(b.updatedAt || "") || 0;
+
+      return sort === "oldest"
+        ? dateA - dateB
+        : dateB - dateA;
+    });
+  }, [articles, search, filter, categoryFilter, sort]);
+
+  /* ARTICLE MANAGEMENT */
+
+  async function manageArticle(
+    article: Article,
+    action: "delete" | "unpublish"
+  ) {
+    if (busyId) return;
+
     const confirmed = window.confirm(
-      `Permanently delete "${article.title}"? This cannot be undone.`
+      action === "delete"
+        ? `Permanently delete "${article.title}"? This cannot be undone.`
+        : `Move "${article.title}" back to drafts? It will no longer be publicly available through its Firestore article record.`
     );
 
     if (!confirmed) return;
@@ -115,9 +235,19 @@ export default function JournalManagerPage() {
 
     try {
       const response = await fetch(
-        `/api/admin/articles?id=${encodeURIComponent(article.id)}`,
+        `/api/admin/articles?id=${encodeURIComponent(
+          article.id
+        )}${
+          action === "unpublish"
+            ? "&action=unpublish"
+            : ""
+        }`,
         {
-          method: "DELETE",
+          method:
+            action === "delete"
+              ? "DELETE"
+              : "PATCH",
+
           credentials: "include",
         }
       );
@@ -125,476 +255,566 @@ export default function JournalManagerPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Unable to delete article.");
+        throw new Error(
+          data.error || "Article action failed."
+        );
       }
 
-      setArticles((current) =>
-        current.filter((a) => a.id !== article.id)
+      setPreview(null);
+
+      setMessage(
+        action === "delete"
+          ? "Article deleted successfully."
+          : "Article moved to drafts."
       );
 
-      if (preview?.id === article.id) setPreview(null);
+      await fetchArticles();
 
-      setMessage("Article deleted successfully.");
     } catch (err) {
       setMessage(
-        err instanceof Error ? err.message : "Delete failed."
+        err instanceof Error
+          ? err.message
+          : "Article action failed."
       );
     } finally {
       setBusyId("");
     }
   }
 
-  async function unpublishArticle(article: Article) {
-    const confirmed = window.confirm(
-      `Move "${article.title}" back to drafts?`
-    );
-
-    if (!confirmed) return;
-
-    setBusyId(article.id);
-    setMessage("");
-
-    try {
-      const response = await fetch(
-        `/api/admin/articles?id=${encodeURIComponent(article.id)}&action=unpublish`,
-        {
-          method: "PATCH",
-          credentials: "include",
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Unable to unpublish article.");
-      }
-
-      setArticles((current) =>
-        current.map((a) =>
-          a.id === article.id
-            ? { ...a, status: "draft", publishedAt: null }
-            : a
-        )
-      );
-
-      if (preview?.id === article.id) {
-        setPreview({
-          ...article,
-          status: "draft",
-          publishedAt: null,
-        });
-      }
-
-      setMessage("Article moved back to drafts.");
-    } catch (err) {
-      setMessage(
-        err instanceof Error ? err.message : "Unpublish failed."
-      );
-    } finally {
-      setBusyId("");
-    }
+  function resetFilters() {
+    setFilter("all");
+    setSearch("");
+    setCategoryFilter("all");
+    setSort("updated");
   }
 
-  const tabClass = (tab: Filter) =>
-    `rounded-xl px-5 py-3 text-sm font-medium transition ${
-      filter === tab
-        ? "bg-cyan-400 text-black"
-        : "bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white"
-    }`;
+  const statistics = [
+    {
+      label: "All articles",
+      value: articles.length,
+      icon: BookOpen,
+      filter: "all" as const,
+      color: "text-terracotta",
+    },
+    {
+      label: "Drafts",
+      value: drafts.length,
+      icon: Clock,
+      filter: "draft" as const,
+      color: "text-[#936B38]",
+    },
+    {
+      label: "Published",
+      value: published.length,
+      icon: Globe,
+      filter: "published" as const,
+      color: "text-sage",
+    },
+  ];
 
   return (
-    <main className="min-h-screen bg-[#080b14] text-white px-6 py-10">
-      <div className="max-w-7xl mx-auto">
+    <main className="elevit-paper min-h-screen">
 
-        <Link
-          href="/admin"
-          className="inline-flex items-center gap-2 text-gray-400 hover:text-cyan-400 mb-10"
-        >
-          <ArrowLeft size={18} />
-          Back to Admin Dashboard
-        </Link>
+      {/* STUDIO HEADER */}
 
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5 mb-10">
+      <header className="border-b border-pencil bg-paper">
+
+        <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-10">
+
+          <Link
+            href="/admin/journal"
+            className="elevit-brand text-2xl text-terracotta"
+          >
+            ELEVIT Studio.
+          </Link>
+
+          <nav className="flex flex-wrap items-center gap-5">
+
+            <Link
+              href="/admin"
+              className="inline-flex min-h-11 items-center gap-2 text-sm text-graphite hover:text-terracotta"
+            >
+              <ArrowLeft size={16} />
+              Admin dashboard
+            </Link>
+
+            <Link
+              href="/blog"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-2 text-sm text-graphite hover:text-terracotta"
+            >
+              View Journal
+              <ArrowUpRight size={16} />
+            </Link>
+
+          </nav>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-[1350px] px-5 py-10 sm:px-10 sm:py-16">
+
+        {/* EDITORIAL MASTHEAD */}
+
+        <section className="flex flex-col gap-6 border-b border-pencil pb-8 sm:flex-row sm:items-end sm:justify-between">
+
           <div>
-            <p className="text-cyan-400 text-sm tracking-[0.25em] mb-3">
-              ELEVIT JOURNAL
+            <p className="elevit-label text-terracotta">
+              Publication workspace
             </p>
 
-            <h1 className="text-3xl sm:text-4xl font-bold">
-              Journal Manager
+            <h1 className="mt-3 font-editorial text-5xl font-bold tracking-[-0.045em] text-ink sm:text-7xl">
+              Editorial desk
+              <span className="text-terracotta">.</span>
             </h1>
 
-            <p className="text-gray-400 mt-3">
-              Create, search, preview and manage your engineering articles.
+            <p className="mt-4 max-w-xl text-sm leading-7 text-graphite">
+              A place to write, organise and publish
+              engineering ideas worth sharing.
             </p>
           </div>
 
           <div className="flex flex-wrap gap-3">
+
             <button
               type="button"
               onClick={fetchArticles}
-              disabled={loading}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-5 py-3 text-gray-300 hover:bg-white/5 disabled:opacity-50"
+              disabled={loading || Boolean(busyId)}
+              className="elevit-secondary"
             >
               <RefreshCw
                 size={17}
-                className={loading ? "animate-spin" : ""}
+                className={
+                  loading
+                    ? "motion-safe:animate-spin"
+                    : ""
+                }
               />
               Refresh
             </button>
 
             <Link
               href="/admin/journal/new"
-              className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-6 py-3 font-semibold text-black hover:bg-cyan-300"
+              className="elevit-primary"
             >
               <Plus size={19} />
-              Create Article
+              New article
             </Link>
+
           </div>
-        </div>
+        </section>
+
+        {/* STATUS MESSAGE */}
 
         {message && (
-          <div className="mb-6 flex items-center justify-between rounded-xl border border-cyan-400/20 bg-cyan-400/5 p-4 text-sm text-cyan-200">
+          <div
+            role="status"
+            className="mt-6 flex items-center justify-between gap-4 border border-pencil bg-ivory px-5 py-3 text-sm"
+          >
             {message}
 
             <button
-              onClick={() => setMessage("")}
+              type="button"
               aria-label="Dismiss message"
+              onClick={() => setMessage("")}
+              className="min-h-11 min-w-11"
             >
-              <X size={17} />
+              <X size={17} className="mx-auto" />
             </button>
           </div>
         )}
 
         {/* STATISTICS */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-9">
-          {[
-            {
-              label: "Total Articles",
-              value: articles.length,
-              icon: BookOpen,
-              color: "text-cyan-400",
-              note: "All journal content",
-            },
-            {
-              label: "Drafts",
-              value: drafts.length,
-              icon: Clock,
-              color: "text-amber-400",
-              note: "Waiting to be published",
-            },
-            {
-              label: "Published",
-              value: published.length,
-              icon: Globe,
-              color: "text-green-400",
-              note: "Live on your journal",
-            },
-          ].map((stat) => {
+
+        <section className="mt-8 grid gap-4 sm:grid-cols-3">
+
+          {statistics.map((stat) => {
             const Icon = stat.icon;
 
             return (
-              <div
+              <button
+                type="button"
                 key={stat.label}
-                className="rounded-2xl border border-white/10 bg-[#111827] p-6"
+                aria-pressed={filter === stat.filter}
+                onClick={() => setFilter(stat.filter)}
+                className={`border bg-ivory p-6 text-left transition-colors hover:border-terracotta ${
+                  filter === stat.filter
+                    ? "border-terracotta"
+                    : "border-pencil"
+                }`}
               >
-                <div className="flex items-center justify-between">
-                  <p className="text-gray-400 text-sm">{stat.label}</p>
-                  <Icon className={stat.color} size={22} />
+
+                <div className="flex items-center justify-between gap-3">
+
+                  <span className="text-sm text-graphite">
+                    {stat.label}
+                  </span>
+
+                  <Icon
+                    size={20}
+                    strokeWidth={1.5}
+                    className={stat.color}
+                  />
+
                 </div>
 
-                <h2 className="text-3xl font-bold mt-4">
-                  {loading ? "—" : stat.value}
-                </h2>
+                <p className="mt-5 font-editorial text-5xl text-ink">
 
-                <p className="text-xs text-gray-500 mt-2">
-                  {stat.note}
+                  {loading || error
+                    ? "—"
+                    : stat.value}
+
                 </p>
-              </div>
+
+              </button>
             );
           })}
-        </div>
+
+        </section>
 
         {/* ARTICLE WORKSPACE */}
-        <section className="rounded-2xl border border-white/10 bg-[#111827] p-6 sm:p-8">
 
-          <div className="flex flex-col gap-5 mb-7">
+        <section className="mt-12">
+
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+
             <div>
-              <h2 className="text-xl font-semibold">Your Articles</h2>
-
-              <p className="text-sm text-gray-400 mt-2">
-                Search, filter, preview, edit, unpublish or delete content.
+              <p className="elevit-label">
+                Content collection
               </p>
+
+              <h2 className="mt-2 font-editorial text-3xl font-bold text-ink sm:text-4xl">
+                Your articles.
+              </h2>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              <button
-                className={tabClass("all")}
-                onClick={() => setFilter("all")}
-              >
-                All ({articles.length})
-              </button>
+            <span
+              aria-live="polite"
+              className="font-technical text-xs text-graphite"
+            >
+              {loading
+                ? "LOADING"
+                : `${filteredArticles.length} RESULTS`}
+            </span>
 
-              <button
-                className={tabClass("draft")}
-                onClick={() => setFilter("draft")}
-              >
-                Drafts ({drafts.length})
-              </button>
-
-              <button
-                className={tabClass("published")}
-                onClick={() => setFilter("published")}
-              >
-                Published ({published.length})
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-[1fr_220px] gap-3">
-              <div className="relative">
-                <Search
-                  size={18}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"
-                />
-
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search title, slug, excerpt or author..."
-                  className="w-full rounded-xl border border-white/10 bg-[#080b14] py-3 pl-11 pr-4 outline-none focus:border-cyan-400"
-                />
-              </div>
-
-              <select
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-                className="rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-gray-200 outline-none focus:border-cyan-400"
-              >
-                <option value="all">All categories</option>
-
-                {categories.map((category) => (
-                  <option key={category} value={category}>
-                    {category}
-                  </option>
-                ))}
-              </select>
-            </div>
           </div>
 
-          {loading && (
-            <div className="py-16 text-center text-gray-400">
-              <RefreshCw
-                size={30}
-                className="mx-auto text-cyan-400 animate-spin"
+          {/* FILTER BAR */}
+
+          <div className="grid gap-3 border-y border-pencil py-4 md:grid-cols-[1fr_200px_180px]">
+
+            <div className="relative">
+
+              <Search
+                size={18}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-graphite"
               />
 
-              <p className="mt-4">Loading your articles...</p>
+              <input
+                type="search"
+                aria-label="Search articles"
+                value={search}
+                onChange={(e) =>
+                  setSearch(e.target.value)
+                }
+                placeholder="Search title, author, category..."
+                className="min-h-11 w-full border border-pencil bg-ivory py-3 pl-10 pr-3 text-sm"
+              />
+
+            </div>
+
+            <select
+              aria-label="Filter category"
+              value={categoryFilter}
+              onChange={(e) =>
+                setCategoryFilter(e.target.value)
+              }
+              className="min-h-11 border border-pencil bg-ivory px-3 text-sm"
+            >
+              <option value="all">
+                All categories
+              </option>
+
+              {categories.map((category) => (
+                <option
+                  key={category}
+                  value={category}
+                >
+                  {category}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Sort articles"
+              value={sort}
+              onChange={(e) =>
+                setSort(e.target.value)
+              }
+              className="min-h-11 border border-pencil bg-ivory px-3 text-sm"
+            >
+              <option value="updated">
+                Recently updated
+              </option>
+
+              <option value="oldest">
+                Oldest updated
+              </option>
+
+              <option value="title">
+                Title A–Z
+              </option>
+            </select>
+
+          </div>
+
+          {/* LOADING */}
+
+          {loading && (
+            <div className="py-20 text-center text-graphite">
+              <RefreshCw
+                size={26}
+                className="mx-auto mb-4 text-terracotta motion-safe:animate-spin"
+              />
+              Loading your articles...
             </div>
           )}
 
+          {/* ERROR */}
+
           {!loading && error && (
-            <div className="rounded-xl border border-red-400/20 bg-red-400/5 p-6 text-center">
-              <p className="text-red-300">{error}</p>
+            <div className="border-b border-pencil py-16 text-center">
+
+              <p role="alert" className="text-terracotta">
+                {error}
+              </p>
 
               <button
+                type="button"
                 onClick={fetchArticles}
-                className="mt-4 text-cyan-400"
+                className="elevit-secondary mt-5"
               >
                 Try again
               </button>
-            </div>
-          )}
 
-          {!loading && !error && filteredArticles.length === 0 && (
-            <div className="border border-dashed border-white/15 rounded-xl p-12 text-center">
-              <FileText
-                size={38}
-                className="mx-auto text-gray-500 mb-4"
-              />
-
-              <h3 className="text-lg font-semibold">
-                No matching articles
-              </h3>
-
-              <p className="text-gray-400 mt-2 text-sm">
-                Try another search or filter, or create a new article.
-              </p>
-            </div>
-          )}
-
-          {!loading && !error && filteredArticles.length > 0 && (
-            <div className="space-y-4">
-              {filteredArticles.map((article) => (
-                <div
-                  key={article.id}
-                  className="flex flex-col sm:flex-row gap-5 rounded-xl border border-white/10 bg-[#080b14] p-5 hover:border-cyan-400/20"
-                >
-                  <div className="w-full sm:w-44 h-32 flex-shrink-0 rounded-lg overflow-hidden bg-white/5 flex items-center justify-center">
-                    {article.coverImage ? (
-                      <img
-                        src={article.coverImage}
-                        alt={article.title}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <ImageIcon size={30} className="text-gray-600" />
-                    )}
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-3 mb-3">
-                      <span
-                        className={`rounded-full px-3 py-1 text-xs font-medium ${
-                          article.status === "published"
-                            ? "bg-green-400/10 text-green-400"
-                            : "bg-amber-400/10 text-amber-400"
-                        }`}
-                      >
-                        {article.status === "published" ? "Published" : "Draft"}
-                      </span>
-
-                      <span className="text-xs text-gray-500">
-                        {article.category}
-                      </span>
-                    </div>
-
-                    <h3 className="text-lg font-semibold">
-                      {article.title}
-                    </h3>
-
-                    <p className="text-sm text-gray-400 mt-2 line-clamp-2">
-                      {article.excerpt}
-                    </p>
-
-                    <div className="flex flex-wrap gap-4 mt-4 text-xs text-gray-500">
-                      <span>Created: {formatDate(article.createdAt)}</span>
-                      <span>Updated: {formatDate(article.updatedAt)}</span>
-                      <span>Slug: {article.slug}</span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-3 mt-5">
-                      <button
-                        onClick={() => setPreview(article)}
-                        className="inline-flex items-center gap-2 text-sm text-cyan-400 hover:text-cyan-300"
-                      >
-                        <Eye size={16} />
-                        Preview
-                      </button>
-
-                      <Link
-                        href={`/admin/journal/new?id=${encodeURIComponent(article.id)}`}
-                        className="inline-flex items-center gap-2 text-sm text-cyan-400 hover:text-cyan-300"
-                      >
-                        <Pencil size={16} />
-                        Edit
-                      </Link>
-
-                      {article.status === "published" && (
-                        <>
-                          <Link
-                            href={`/blog/${article.slug}`}
-                            target="_blank"
-                            className="inline-flex items-center gap-2 text-sm text-cyan-400 hover:text-cyan-300"
-                          >
-                            <ExternalLink size={15} />
-                            View live
-                          </Link>
-
-                          <button
-                            onClick={() => unpublishArticle(article)}
-                            disabled={busyId === article.id}
-                            className="inline-flex items-center gap-2 text-sm text-amber-400 hover:text-amber-300 disabled:opacity-50"
-                          >
-                            <Archive size={15} />
-                            Unpublish
-                          </button>
-                        </>
-                      )}
-
-                      <button
-                        onClick={() => deleteArticle(article)}
-                        disabled={busyId === article.id}
-                        className="inline-flex items-center gap-2 text-sm text-red-400 hover:text-red-300 disabled:opacity-50"
-                      >
-                        <Trash2 size={15} />
-                        {busyId === article.id ? "Please wait..." : "Delete"}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* ARTICLE PREVIEW */}
-        {preview && (
-          <div
-            className="fixed inset-0 z-50 bg-black/80 p-4 sm:p-8 flex items-center justify-center"
-            onClick={() => setPreview(null)}
-          >
-            <div
-              className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl border border-white/10 bg-[#080b14] p-6 sm:p-10"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <button
-                onClick={() => setPreview(null)}
-                className="absolute right-5 top-5 rounded-lg border border-white/10 p-2 text-gray-300 hover:text-white"
-                aria-label="Close preview"
+              <Link
+                href="/admin/login"
+                className="elevit-link mt-4"
               >
-                <X size={20} />
-              </button>
+                Admin sign in
+              </Link>
 
-              <p className="text-xs uppercase tracking-widest text-cyan-400 mb-4">
-                Article preview · {preview.status}
-              </p>
+            </div>
+          )}
 
-              {preview.coverImage && (
-                <img
-                  src={preview.coverImage}
-                  alt={preview.title}
-                  className="w-full max-h-72 object-cover rounded-xl mb-7"
+          {/* EMPTY STATE */}
+
+          {!loading &&
+            !error &&
+            filteredArticles.length === 0 && (
+              <div className="border-b border-pencil py-20 text-center">
+
+                <FileText
+                  size={35}
+                  strokeWidth={1.3}
+                  className="mx-auto text-graphite"
                 />
-              )}
 
-              <p className="text-sm text-gray-500 mb-3">
-                {preview.category} · {preview.author} · {formatDate(preview.updatedAt)}
-              </p>
-
-              <h2 className="text-3xl sm:text-4xl font-bold mb-4">
-                {preview.title}
-              </h2>
-
-              <p className="text-gray-400 text-lg mb-8">
-                {preview.excerpt}
-              </p>
-
-              <div
-                className="prose prose-invert max-w-none prose-img:rounded-xl prose-a:text-cyan-400"
-                dangerouslySetInnerHTML={{
-                  __html: preview.content || "<p>No article content available.</p>",
-                }}
-              />
-
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link
-                  href={`/admin/journal/new?id=${encodeURIComponent(preview.id)}`}
-                  className="rounded-xl bg-cyan-400 px-5 py-3 font-semibold text-black"
-                >
-                  Edit Article
-                </Link>
+                <h3 className="mt-5 font-editorial text-2xl font-bold">
+                  No matching articles.
+                </h3>
 
                 <button
-                  onClick={() => setPreview(null)}
-                  className="rounded-xl border border-white/10 px-5 py-3 text-gray-300"
+                  type="button"
+                  onClick={resetFilters}
+                  className="elevit-secondary mt-5"
                 >
-                  Close Preview
+                  Reset filters
                 </button>
+
               </div>
-            </div>
-          </div>
-        )}
+            )}
+
+          {/* ARTICLE LIST */}
+
+          {!loading &&
+            !error &&
+            filteredArticles.map((article) => (
+              <article
+                key={article.id}
+                className="grid gap-5 border-b border-pencil py-7 sm:grid-cols-[180px_1fr]"
+              >
+
+                <div className="flex aspect-[4/3] items-center justify-center overflow-hidden border border-pencil bg-ivory">
+
+                  {article.coverImage ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={article.coverImage}
+                      alt={`Cover for ${article.title}`}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <ImageIcon
+                      size={30}
+                      strokeWidth={1.3}
+                      className="text-graphite"
+                    />
+                  )}
+
+                </div>
+
+                <div className="min-w-0">
+
+                  <div className="flex flex-wrap items-center gap-3">
+
+                    <span
+                      className={`text-xs font-semibold uppercase tracking-wide ${
+                        article.status === "published"
+                          ? "text-sage"
+                          : "text-[#936B38]"
+                      }`}
+                    >
+                      {article.status}
+                    </span>
+
+                    <span className="text-xs text-graphite">
+                      {article.category}
+                    </span>
+
+                  </div>
+
+                  <Link
+                    href={`/admin/journal/new?id=${encodeURIComponent(
+                      article.id
+                    )}`}
+                    className="group"
+                  >
+                    <h3 className="mt-3 font-editorial text-2xl font-bold leading-tight text-ink group-hover:text-terracotta">
+                      {article.title}
+                    </h3>
+                  </Link>
+
+                  <p className="mt-3 line-clamp-2 text-sm leading-7 text-graphite">
+                    {article.excerpt}
+                  </p>
+
+                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-graphite">
+
+                    <span>By {article.author}</span>
+
+                    <span>
+                      Created: {formatDate(article.createdAt)}
+                    </span>
+
+                    <span>
+                      Updated: {formatDate(article.updatedAt)}
+                    </span>
+
+                  </div>
+
+                  <p className="mt-2 break-all font-technical text-xs text-graphite">
+                    /blog/{article.slug}
+                  </p>
+
+                  {/* ARTICLE ACTIONS */}
+
+                  <div className="mt-3 flex flex-wrap items-center gap-x-5">
+
+                    <button
+                      type="button"
+                      onClick={() => setPreview(article)}
+                      className={actionClass}
+                    >
+                      <Eye size={16} />
+                      Preview
+                    </button>
+
+                    <Link
+                      href={`/admin/journal/new?id=${encodeURIComponent(
+                        article.id
+                      )}`}
+                      className={`${actionClass} text-terracotta`}
+                    >
+                      <Pencil size={16} />
+                      Edit
+                    </Link>
+
+                    {article.status === "published" && (
+                      <>
+                        <Link
+                          href={`/blog/${article.slug}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={actionClass}
+                        >
+                          <ArrowUpRight size={16} />
+                          View article
+                        </Link>
+
+                        <button
+                          type="button"
+                          disabled={Boolean(busyId)}
+                          onClick={() =>
+                            manageArticle(
+                              article,
+                              "unpublish"
+                            )
+                          }
+                          className={`${actionClass} text-[#936B38]`}
+                        >
+                          <Archive size={16} />
+                          Unpublish
+                        </button>
+                      </>
+                    )}
+
+                    <button
+                      type="button"
+                      disabled={Boolean(busyId)}
+                      onClick={() =>
+                        manageArticle(article, "delete")
+                      }
+                      className={`${actionClass} text-[#A33C32]`}
+                    >
+                      <Trash2 size={16} />
+                      {busyId === article.id
+                        ? "Processing..."
+                        : "Delete"}
+                    </button>
+
+                  </div>
+
+                </div>
+
+              </article>
+            ))}
+
+        </section>
+
+        <footer className="mt-14 flex flex-wrap items-center justify-between gap-3 text-xs text-graphite">
+          <span>ELEVIT Editorial Studio</span>
+          <span>Private publication workspace</span>
+        </footer>
+
       </div>
+
+      {/* PRIVATE ARTICLE PREVIEW */}
+
+      {preview && (
+        <StudioPreview
+          title={preview.title}
+          excerpt={preview.excerpt}
+          author={preview.author}
+          category={preview.category}
+          coverImage={preview.coverImage}
+          content={preview.content || ""}
+          onClose={() => setPreview(null)}
+        />
+      )}
+
     </main>
   );
 }

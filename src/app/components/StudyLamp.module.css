@@ -1,0 +1,185 @@
+
+/* ==========================================
+   ELEVIT STUDY LAMP
+========================================== */
+
+.compactWrapper {
+  flex-shrink: 0;
+}
+
+.largeWrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: fit-content;
+}
+
+/* ==========================================
+   INTERACTIVE BUTTON
+========================================== */
+
+.lampButton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+
+  color: var(--elevit-graphite);
+
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lampButton[data-dragging="true"] {
+  cursor: grabbing;
+}
+
+.lampButton:focus-visible {
+  outline: 2px solid var(--elevit-accent);
+  outline-offset: 4px;
+}
+
+.compact {
+  width: 44px;
+  height: 58px;
+}
+
+.large {
+  width: 130px;
+  height: 146px;
+}
+
+.lampSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* ==========================================
+   LIGHT AND LAMPSHADE
+========================================== */
+
+.shade {
+  fill: #AD493A;
+  stroke: #87382C;
+
+  transition:
+    fill 450ms ease,
+    stroke 450ms ease;
+}
+
+.innerShade {
+  fill: #FFE1A1;
+  transition: fill 450ms ease;
+}
+
+.bulb {
+  fill: #FFF5CF;
+  transition: fill 450ms ease;
+}
+
+.glow {
+  opacity: 1;
+  transition: opacity 550ms ease;
+}
+
+.knob {
+  fill: #936B38;
+  transition: fill 450ms ease;
+}
+
+/* ==========================================
+   CORD SPRING
+========================================== */
+
+.cord {
+  transform-box: view-box;
+  transform-origin: 72px 48px;
+
+  transition:
+    transform 340ms
+    cubic-bezier(0.2, 1.45, 0.45, 1);
+}
+
+.handle {
+  transition:
+    transform 340ms
+    cubic-bezier(0.2, 1.45, 0.45, 1);
+}
+
+.lampButton[data-dragging="true"] .cord,
+.lampButton[data-dragging="true"] .handle {
+  transition: none;
+}
+
+/* ==========================================
+   NIGHT MODE
+========================================== */
+
+.lampButton[data-night="true"] .shade {
+  fill: #41473F;
+  stroke: #7F847C;
+}
+
+.lampButton[data-night="true"] .innerShade {
+  fill: #292D28;
+}
+
+.lampButton[data-night="true"] .bulb {
+  fill: #85897E;
+}
+
+.lampButton[data-night="true"] .glow {
+  opacity: 0;
+}
+
+.lampButton[data-night="true"] .knob {
+  fill: #B8B5A8;
+}
+
+/* ==========================================
+   HOMEPAGE LABEL
+========================================== */
+
+.caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  text-align: center;
+}
+
+.modeLabel {
+  color: var(--elevit-accent);
+  font-family: var(--elevit-font-editorial);
+  font-style: italic;
+  font-size: 14px;
+}
+
+.instructions {
+  color: var(--elevit-graphite);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* ==========================================
+   ACCESSIBILITY
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .lampButton *,
+  .lampButton {
+    transition: none !important;
+  }
+}

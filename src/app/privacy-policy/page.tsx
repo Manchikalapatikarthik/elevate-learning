@@ -1,7 +1,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import Navbar from "../components/Navbar";
+import LegalPage from "../components/LegalPage";
 
 const SITE_URL = "https://www.elevateorbit.in";
 const CONTACT_EMAIL = "elevateorbit.contribute@gmail.com";
@@ -64,34 +64,34 @@ const sections = [
 
         <ul className="mt-4 list-disc space-y-3 pl-6">
           <li>
-            <strong className="text-white">Account information:</strong>{" "}
+            <strong className="text-ink">Account information:</strong>{" "}
             Your email address, display name, profile image and
             authentication-related information when you create an account
             or sign in using Firebase Authentication.
           </li>
 
           <li>
-            <strong className="text-white">Information you submit:</strong>{" "}
+            <strong className="text-ink">Information you submit:</strong>{" "}
             Information, messages, enquiries, files or other content
             voluntarily submitted through website forms, contribution
             features or upload functionality.
           </li>
 
           <li>
-            <strong className="text-white">Usage information:</strong>{" "}
+            <strong className="text-ink">Usage information:</strong>{" "}
             Website pages visited, referring pages, browser and device
             information and analytics events used to understand website
             performance and usage.
           </li>
 
           <li>
-            <strong className="text-white">Study preferences:</strong>{" "}
+            <strong className="text-ink">Study preferences:</strong>{" "}
             Notes-reading progress, page preferences and similar settings
             that may be stored locally in your browser.
           </li>
 
           <li>
-            <strong className="text-white">Technical information:</strong>{" "}
+            <strong className="text-ink">Technical information:</strong>{" "}
             Information processed by our hosting and infrastructure
             providers to operate, maintain and secure the website.
           </li>
@@ -141,7 +141,7 @@ const sections = [
 
         <div className="mt-5 space-y-5">
           <div>
-            <strong className="text-white">
+            <strong className="text-ink">
               Firebase Authentication
             </strong>
             <p className="mt-1">
@@ -152,14 +152,14 @@ const sections = [
               href="https://firebase.google.com/support/privacy"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 inline-block text-[#38DDF2] hover:underline"
+              className="mt-2 inline-block text-terracotta hover:underline"
             >
               Firebase Privacy Information →
             </a>
           </div>
 
           <div>
-            <strong className="text-white">Vercel Analytics</strong>
+            <strong className="text-ink">Vercel Analytics</strong>
             <p className="mt-1">
               Used to understand website traffic, page usage and
               performance so that we can improve ELEVIT.
@@ -168,14 +168,14 @@ const sections = [
               href="https://vercel.com/docs/analytics/privacy-policy"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 inline-block text-[#38DDF2] hover:underline"
+              className="mt-2 inline-block text-terracotta hover:underline"
             >
               Vercel Analytics Privacy Information →
             </a>
           </div>
 
           <div>
-            <strong className="text-white">UploadThing</strong>
+            <strong className="text-ink">UploadThing</strong>
             <p className="mt-1">
               Used in connection with file-upload functionality.
               Files submitted through this feature may be processed
@@ -186,14 +186,14 @@ const sections = [
               href="https://uploadthing.com/privacy"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 inline-block text-[#38DDF2] hover:underline"
+              className="mt-2 inline-block text-terracotta hover:underline"
             >
               UploadThing Privacy Information →
             </a>
           </div>
 
           <div>
-            <strong className="text-white">Vercel Hosting</strong>
+            <strong className="text-ink">Vercel Hosting</strong>
             <p className="mt-1">
               Provides website hosting, deployment and infrastructure
               services.
@@ -202,7 +202,7 @@ const sections = [
               href="https://vercel.com/legal/privacy-policy"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 inline-block text-[#38DDF2] hover:underline"
+              className="mt-2 inline-block text-terracotta hover:underline"
             >
               Vercel Privacy Policy →
             </a>
@@ -332,7 +332,7 @@ const sections = [
           href="https://policies.google.com/technologies/partner-sites"
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-3 inline-block text-[#38DDF2] hover:underline"
+          className="mt-3 inline-block text-terracotta hover:underline"
         >
           How Google uses information from partner websites →
         </a>
@@ -413,7 +413,7 @@ const sections = [
 
         <a
           href={`mailto:${CONTACT_EMAIL}`}
-          className="mt-2 inline-block font-medium text-[#38DDF2] hover:underline"
+          className="mt-2 inline-block font-medium text-terracotta hover:underline"
         >
           {CONTACT_EMAIL}
         </a>
@@ -486,8 +486,8 @@ const sections = [
         For privacy questions, account-related concerns, data requests
         or enquiries about this policy, contact the ELEVIT team.
 
-        <div className="mt-4 rounded-xl border border-[#38DDF2]/15 bg-[#38DDF2]/[0.05] p-5">
-          <p className="font-semibold text-white">
+        <div className="mt-4 border border-pencil bg-paper p-5">
+          <p className="font-semibold text-ink">
             ELEVIT – Elevate Orbit
           </p>
 
@@ -497,7 +497,7 @@ const sections = [
 
           <a
             href={`mailto:${CONTACT_EMAIL}`}
-            className="mt-1 inline-block break-all font-medium text-[#38DDF2] hover:underline"
+            className="mt-1 inline-block break-all font-medium text-terracotta hover:underline"
           >
             {CONTACT_EMAIL}
           </a>
@@ -508,7 +508,7 @@ const sections = [
 
           <a
             href={SITE_URL}
-            className="mt-1 inline-block text-[#38DDF2] hover:underline"
+            className="mt-1 inline-block text-terracotta hover:underline"
           >
             www.elevateorbit.in
           </a>
@@ -518,7 +518,7 @@ const sections = [
           You can also visit our{" "}
           <Link
             href="/contact"
-            className="font-medium text-[#38DDF2] hover:underline"
+            className="font-medium text-terracotta hover:underline"
           >
             Contact page
           </Link>{" "}
@@ -531,124 +531,33 @@ const sections = [
 
 export default function PrivacyPolicyPage() {
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#070B16] text-[#F8FAFC]">
-      {/* BACKGROUND */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute left-1/2 top-[-220px] h-[500px] w-[700px] -translate-x-1/2 rounded-full bg-[#4D9BF5]/[0.07] blur-[140px]" />
-
-        <div className="absolute right-[-180px] top-[1000px] h-[400px] w-[400px] rounded-full bg-[#9B7BFF]/[0.05] blur-[140px]" />
-      </div>
-
-      <Navbar />
-
-      {/* HEADER */}
-      <section className="relative px-6 pb-12 pt-40 sm:pt-44">
-        <div className="mx-auto max-w-5xl">
-          <Link
-            href="/"
-            className="mb-9 inline-flex items-center gap-2 text-sm text-[#94A9C5] transition hover:text-[#38DDF2]"
-          >
-            <span aria-hidden="true">←</span>
-            Back to Home
-          </Link>
-
-          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.22em] text-[#38DDF2]">
-            ELEVIT · LEGAL INFORMATION
+    <LegalPage
+      title="Privacy Policy"
+      documentNumber="01"
+      description="Your privacy matters to us. Learn how ELEVIT collects, uses and protects information when you use our engineering learning platform."
+      lastUpdated="5 November 2026"
+      sections={sections}
+      notice={
+        <>
+          <strong className="text-ink">
+            Your privacy is important.
+          </strong>{" "}
+          This policy explains the information practices associated
+          with ELEVIT. Where applicable law requires consent,
+          additional consent mechanisms will be provided.
+        </>
+      }
+      closing={
+        <>
+          <p className="text-sm leading-7 text-graphite">
+            Thank you for being part of ELEVIT.
           </p>
 
-          <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl md:text-6xl">
-            Privacy Policy
-          </h1>
-
-          <p className="mt-6 max-w-3xl text-base leading-8 text-[#94A9C5] sm:text-lg">
-            Your privacy matters to us. Learn how ELEVIT collects,
-            uses and protects information when you use our
-            engineering learning platform.
-          </p>
-
-          <p className="mt-5 text-sm text-[#718096]">
-            Last updated: 5 November 2026
-          </p>
-
-          <div className="mt-10 h-px bg-gradient-to-r from-[#38DDF2]/30 via-white/[0.08] to-transparent" />
-        </div>
-      </section>
-
-      {/* POLICY */}
-      <section className="relative px-5 pb-24 sm:px-6">
-        <div className="mx-auto max-w-4xl">
-          <div className="mb-8 rounded-2xl border border-[#38DDF2]/15 bg-[#38DDF2]/[0.04] p-5">
-            <p className="text-sm leading-7 text-[#CBD5E1]">
-              <strong className="text-[#38DDF2]">
-                Your privacy is important.
-              </strong>{" "}
-              This policy explains the information practices associated
-              with ELEVIT. Where applicable law requires consent,
-              additional consent mechanisms will be provided.
-            </p>
-          </div>
-
-          <div className="space-y-5">
-            {sections.map((section) => (
-              <article
-                key={section.title}
-                className="rounded-2xl border border-white/[0.07] bg-gradient-to-br from-[#141D30] to-[#101521] p-6 sm:p-8"
-              >
-                <h2 className="text-lg font-bold leading-relaxed text-white sm:text-xl">
-                  {section.title}
-                </h2>
-
-                <div className="mt-4 text-sm leading-8 text-[#94A9C5] sm:text-base">
-                  {section.content}
-                </div>
-              </article>
-            ))}
-          </div>
-
-          <div className="mt-10 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-6 text-center">
-            <p className="text-sm leading-7 text-[#94A9C5]">
-              Thank you for being part of ELEVIT.
-            </p>
-
-            <p className="mt-2 font-semibold text-[#38DDF2]">
-              Learn. Build. Grow.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* FOOTER */}
-      <footer className="relative border-t border-white/[0.06] px-6 py-9">
-        <div className="mx-auto max-w-7xl text-center">
-          <div className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-xs text-[#8292AC]">
-            <Link href="/about" className="transition hover:text-[#38DDF2]">
-              About
-            </Link>
-
-            <Link href="/contact" className="transition hover:text-[#38DDF2]">
-              Contact
-            </Link>
-
-            <Link
-              href="/privacy-policy"
-              className="text-[#38DDF2]"
-            >
-              Privacy Policy
-            </Link>
-          </div>
-
-          <p className="mt-5 text-sm text-[#718096]">
-            <span className="font-semibold text-[#38DDF2]">
-              ELEVIT
-            </span>
-            {" "}· By Elevate Orbit
-          </p>
-
-          <p className="mt-2 text-xs text-[#526078]">
+          <p className="mt-2 font-editorial text-xl font-bold italic text-terracotta">
             Learn. Build. Grow.
           </p>
-        </div>
-      </footer>
-    </main>
+        </>
+      }
+    />
   );
 }
