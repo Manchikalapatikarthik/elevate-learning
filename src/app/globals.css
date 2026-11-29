@@ -2,10 +2,56 @@
 @import "tailwindcss";
 
 /* ==========================================
-   ELEVIT — PERMANENT DESIGN SYSTEM
+   ELEVIT — THE STUDY DESK
+   GLOBAL DESIGN SYSTEM
 ========================================== */
 
 :root {
+  /* NEW BRAND COLOURS */
+
+  --elevit-paper: #F6F3EA;
+  --elevit-ink: #22241F;
+  --elevit-accent: #AD493A;
+  --elevit-graphite: #6B6A61;
+  --elevit-pencil: #DCD8CE;
+  --elevit-ivory: #FFFDF7;
+  --elevit-sage: #52745B;
+
+  /* CATEGORY COLOURS */
+
+  --elevit-notes: #3566A2;
+  --elevit-journal: #795F91;
+  --elevit-projects: #52745B;
+  --elevit-media: #AD493A;
+  --elevit-careers: #936B38;
+  --elevit-resources: #397B7C;
+
+  /* TYPOGRAPHY */
+
+  --elevit-font-body:
+    var(--font-inter), Arial, Helvetica, sans-serif;
+
+  --elevit-font-brand:
+    var(--font-space-grotesk), Arial, sans-serif;
+
+  --elevit-font-editorial:
+    Georgia, "Times New Roman", serif;
+
+  --elevit-font-mono:
+    var(--font-geist-mono), monospace;
+
+  /* SPACING AND ANIMATION */
+
+  --elevit-navbar-height: 76px;
+  --elevit-page-width: 1440px;
+  --elevit-transition: 250ms;
+  --elevit-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* ==========================================
+     LEGACY THEME
+     Retained until all pages are redesigned.
+  ========================================== */
+
   --background: #070B16;
   --foreground: #F8FAFC;
 
@@ -31,25 +77,269 @@
 }
 
 /* ==========================================
+   TAILWIND DESIGN TOKENS
+========================================== */
+
+@theme inline {
+  --color-paper: var(--elevit-paper);
+  --color-ink: var(--elevit-ink);
+  --color-terracotta: var(--elevit-accent);
+  --color-graphite: var(--elevit-graphite);
+  --color-pencil: var(--elevit-pencil);
+  --color-ivory: var(--elevit-ivory);
+  --color-sage: var(--elevit-sage);
+
+  --font-brand: var(--elevit-font-brand);
+  --font-editorial: var(--elevit-font-editorial);
+  --font-body: var(--elevit-font-body);
+  --font-technical: var(--elevit-font-mono);
+}
+
+/* ==========================================
    GLOBAL STYLES
 ========================================== */
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 96px;
+  background: var(--elevit-bg);
 }
 
 body {
+  margin: 0;
+  min-height: 100vh;
   background: var(--elevit-bg);
   color: var(--elevit-white);
   font-family: Arial, Helvetica, sans-serif;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 /* ==========================================
-   REUSABLE ELEVIT COMPONENT STYLES
+   NEW PAPER THEME
 ========================================== */
 
-/* Gradient text */
+html:has(.elevit-paper),
+body:has(.elevit-paper) {
+  background: var(--elevit-paper);
+}
+
+body:has(.elevit-paper) {
+  color: var(--elevit-ink);
+  font-family: var(--elevit-font-body);
+}
+
+.elevit-paper {
+  --background: var(--elevit-paper);
+  --foreground: var(--elevit-ink);
+
+  min-height: 100vh;
+  background: var(--elevit-paper);
+  color: var(--elevit-ink);
+  font-family: var(--elevit-font-body);
+}
+
+.elevit-paper :where(h2, h3) {
+  font-family: var(--elevit-font-editorial);
+}
+
+.elevit-paper ::selection {
+  background: #E8C6B8;
+  color: var(--elevit-ink);
+}
+
+/* ==========================================
+   TYPOGRAPHY UTILITIES
+========================================== */
+
+.elevit-brand {
+  font-family: var(--elevit-font-brand);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+}
+
+.elevit-heading {
+  font-family: var(--elevit-font-editorial);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.elevit-label {
+  font-family: var(--elevit-font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--elevit-graphite);
+}
+
+.elevit-description {
+  font-family: var(--elevit-font-body);
+  color: var(--elevit-graphite);
+  line-height: 1.75;
+}
+
+/* ==========================================
+   PAGE LAYOUT
+========================================== */
+
+.elevit-container {
+  width: 100%;
+  max-width: var(--elevit-page-width);
+  margin-inline: auto;
+  padding-inline: clamp(20px, 5vw, 64px);
+}
+
+.elevit-section {
+  padding-block: clamp(48px, 7vw, 96px);
+}
+
+.elevit-divider {
+  width: 100%;
+  height: 1px;
+  background: var(--elevit-pencil);
+}
+
+/* ==========================================
+   NEW BUTTON STYLES
+========================================== */
+
+.elevit-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  min-height: 44px;
+  padding: 12px 24px;
+
+  border: 1px solid var(--elevit-accent);
+  border-radius: 4px;
+
+  background: var(--elevit-accent);
+  color: #ffffff;
+
+  font-family: var(--elevit-font-body);
+  font-size: 0.875rem;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition:
+    background var(--elevit-transition) ease,
+    color var(--elevit-transition) ease,
+    border-color var(--elevit-transition) ease;
+}
+
+.elevit-primary:hover {
+  background: #913C30;
+  border-color: #913C30;
+}
+
+.elevit-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  min-height: 44px;
+  padding: 12px 24px;
+
+  border: 1px solid var(--elevit-ink);
+  border-radius: 4px;
+
+  background: transparent;
+  color: var(--elevit-ink);
+
+  font-family: var(--elevit-font-body);
+  font-size: 0.875rem;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition:
+    background var(--elevit-transition) ease,
+    color var(--elevit-transition) ease;
+}
+
+.elevit-secondary:hover {
+  background: var(--elevit-ink);
+  color: var(--elevit-paper);
+}
+
+.elevit-primary:disabled,
+.elevit-secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ==========================================
+   EDITORIAL LINKS
+========================================== */
+
+.elevit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  min-height: 44px;
+  width: fit-content;
+
+  color: var(--elevit-ink);
+  font-weight: 600;
+
+  text-decoration: underline;
+  text-decoration-color: var(--elevit-pencil);
+  text-underline-offset: 6px;
+
+  transition:
+    color var(--elevit-transition) ease,
+    text-decoration-color var(--elevit-transition) ease;
+}
+
+.elevit-link:hover {
+  color: var(--elevit-accent);
+  text-decoration-color: var(--elevit-accent);
+}
+
+/* ==========================================
+   ARROW INTERACTIONS
+========================================== */
+
+.elevit-arrow {
+  transition: transform 0.3s var(--elevit-ease);
+}
+
+.elevit-link:hover .elevit-arrow,
+.elevit-primary:hover .elevit-arrow,
+.elevit-secondary:hover .elevit-arrow {
+  transform: translate(3px, -3px);
+}
+
+/* ==========================================
+   PAPER SURFACES
+========================================== */
+
+.elevit-paper-card {
+  background: var(--elevit-ivory);
+  border: 1px solid var(--elevit-pencil);
+  border-radius: 4px;
+
+  transition:
+    border-color var(--elevit-transition) ease,
+    transform var(--elevit-transition) ease;
+}
+
+.elevit-paper-card:hover {
+  border-color: var(--elevit-accent);
+}
+
+/* ==========================================
+   LEGACY COMPONENT STYLES
+   Retained for existing pages.
+========================================== */
 
 .elevit-gradient-text {
   background: var(--elevit-gradient);
@@ -58,12 +348,11 @@ body {
   color: transparent;
 }
 
-/* Reusable cards */
-
 .elevit-card {
   background: var(--elevit-surface);
   border: 1px solid var(--elevit-border);
   border-radius: 22px;
+
   transition:
     transform 0.25s ease,
     border-color 0.25s ease,
@@ -76,43 +365,46 @@ body {
   border-color: rgba(56, 221, 242, 0.35);
 }
 
-/* Muted text */
-
 .elevit-muted {
   color: var(--elevit-muted);
 }
-
-/* Primary button */
 
 .elevit-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
+
+  min-height: 44px;
   padding: 12px 24px;
+
   border-radius: 12px;
   background: var(--elevit-cyan);
-  color: #07111e;
+  color: #07111E;
+
   font-weight: 700;
-  transition: all 0.25s ease;
+
+  transition:
+    background 0.25s ease,
+    transform 0.25s ease;
 }
 
 .elevit-button:hover {
-  background: #8cecf8;
+  background: #8CECF8;
   transform: translateY(-2px);
 }
 
 /* ==========================================
-   LOGO ZOOM ANIMATION
+   ANIMATIONS
 ========================================== */
 
 @keyframes logoZoom {
-  0% {
+  from {
     opacity: 0;
     transform: scale(0.7);
   }
 
-  100% {
+  to {
     opacity: 1;
     transform: scale(1);
   }
@@ -122,17 +414,13 @@ body {
   animation: logoZoom 1.8s ease-out forwards;
 }
 
-/* ==========================================
-   FADE UP ANIMATION
-========================================== */
-
 @keyframes fadeUp {
-  0% {
+  from {
     opacity: 0;
     transform: translateY(40px);
   }
 
-  100% {
+  to {
     opacity: 1;
     transform: translateY(0);
   }
@@ -142,13 +430,34 @@ body {
   animation: fadeUp 2s ease-out forwards;
 }
 
+@keyframes paperReveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-paperReveal {
+  animation: paperReveal 0.6s var(--elevit-ease) both;
+}
+
 /* ==========================================
-   SELECTION
+   TEXT SELECTION
 ========================================== */
 
 ::selection {
   background: rgba(56, 221, 242, 0.3);
   color: #ffffff;
+}
+
+body:has(.elevit-paper) ::selection {
+  background: #E8C6B8;
+  color: var(--elevit-ink);
 }
 
 /* ==========================================
@@ -157,10 +466,11 @@ body {
 
 ::-webkit-scrollbar {
   width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #070B16;
+  background: var(--elevit-bg);
 }
 
 ::-webkit-scrollbar-thumb {
@@ -169,16 +479,45 @@ body {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #38DDF2;
+  background: var(--elevit-cyan);
+}
+
+html:has(.elevit-paper) ::-webkit-scrollbar-track,
+html:has(.elevit-paper)::-webkit-scrollbar-track {
+  background: var(--elevit-paper);
+}
+
+html:has(.elevit-paper) ::-webkit-scrollbar-thumb,
+html:has(.elevit-paper)::-webkit-scrollbar-thumb {
+  background: #B8B1A3;
+}
+
+html:has(.elevit-paper) ::-webkit-scrollbar-thumb:hover,
+html:has(.elevit-paper)::-webkit-scrollbar-thumb:hover {
+  background: var(--elevit-accent);
 }
 
 /* ==========================================
-   ACCESSIBILITY
+   KEYBOARD ACCESSIBILITY
+========================================== */
+
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--elevit-cyan);
+  outline-offset: 4px;
+}
+
+body:has(.elevit-paper)
+  :where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline-color: var(--elevit-accent);
+}
+
+/* ==========================================
+   REDUCED MOTION
 ========================================== */
 
 @media (prefers-reduced-motion: reduce) {
   html {
-    scroll-behavior: auto;
+    scroll-behavior: auto !important;
   }
 
   *,

@@ -1,32 +1,49 @@
+
 import type { Metadata } from "next";
 import Link from "next/link";
+
 import {
   ArrowLeft,
   ArrowUp,
   BookOpen,
-  AudioWaveform,
 } from "lucide-react";
+
 import Navbar from "../../../components/Navbar";
 import NotesViewer from "./NotesViewer";
 
 const BASE_URL = "https://elevateorbit.in";
-const PAGE_URL = `${BASE_URL}/notes/signals-and-systems/Notes1`;
+
+const PAGE_URL =
+  `${BASE_URL}/notes/signals-and-systems/Notes1`;
+
+const title =
+  "Signals and Systems Handwritten Notes – 48 Pages";
+
+const description =
+  "Read 48 pages of Signals and Systems handwritten engineering notes on ELEVIT. Read vertically, adjust zoom and save your reading progress.";
 
 export const metadata: Metadata = {
-  title: "Signals and Systems Handwritten Notes – 48 Pages | ELEVIT",
-  description:
-    "Explore 48 pages of Signals and Systems handwritten engineering notes. Read, zoom, navigate, save your progress, and print the notes as a PDF with ELEVIT.",
+  title,
+  description,
+
   alternates: {
     canonical: PAGE_URL,
   },
+
   openGraph: {
-    title: "Signals and Systems Handwritten Notes | ELEVIT",
-    description:
-      "Access 48 pages of Signals and Systems handwritten notes for engineering study, revision, and exam preparation.",
+    title: `${title} | ELEVIT`,
+    description,
     url: PAGE_URL,
     siteName: "ELEVIT",
     type: "article",
   },
+
+  twitter: {
+    card: "summary",
+    title: `${title} | ELEVIT`,
+    description,
+  },
+
   robots: {
     index: true,
     follow: true,
@@ -36,14 +53,22 @@ export const metadata: Metadata = {
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "LearningResource",
-  name: "Signals and Systems – Handwritten Notes Set 1",
-  description:
-    "A collection of 48 pages of handwritten Signals and Systems engineering notes.",
+
+  name:
+    "Signals and Systems – Handwritten Notes Set 1",
+
+  description,
+
   url: PAGE_URL,
+
   educationalLevel: "Undergraduate",
+
   learningResourceType: "Handwritten lecture notes",
+
   inLanguage: "en",
+
   numberOfPages: 48,
+
   publisher: {
     "@type": "Organization",
     name: "ELEVIT",
@@ -55,139 +80,153 @@ export default function SignalsAndSystemsNotes1() {
   return (
     <main
       id="top"
-      className="relative min-h-screen overflow-hidden bg-[#070B16] text-[#F8FAFC]"
+      className="elevit-paper min-h-screen"
     >
+
+      {/* STRUCTURED DATA */}
+
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+          __html: JSON.stringify(
+            structuredData
+          ).replace(/</g, "\\u003c"),
         }}
       />
 
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute left-1/2 top-[-220px] h-[520px] w-[720px] -translate-x-1/2 rounded-full bg-[#4D9BF5]/[0.08] blur-[140px]" />
-        <div className="absolute right-[-180px] top-[900px] h-[400px] w-[400px] rounded-full bg-[#9B7BFF]/[0.05] blur-[140px]" />
-      </div>
+      {/* NAVIGATION */}
 
       <Navbar />
 
-      <section className="relative px-6 pb-12 pt-40 sm:pt-44">
-        <div className="mx-auto max-w-5xl">
-          <nav
-            aria-label="Breadcrumb"
-            className="mb-8 flex flex-wrap items-center gap-2 text-sm text-[#8292AC]"
-          >
-            <Link href="/notes" className="transition hover:text-[#38DDF2]">
-              Notes
-            </Link>
-            <span>/</span>
-            <span className="text-[#CBD5E1]">Signals and Systems</span>
-          </nav>
+      {/* COMPACT READER HEADER */}
+
+      <header className="mx-auto w-full max-w-6xl px-5 pb-7 pt-24 sm:px-10 sm:pt-28">
+
+        <Link
+          href="/notes/signals-and-systems"
+          className="group inline-flex min-h-11 items-center gap-2 text-sm text-graphite hover:text-terracotta"
+        >
+
+          <ArrowLeft
+            size={17}
+            aria-hidden="true"
+            className="motion-safe:transition-transform motion-safe:group-hover:-translate-x-1"
+          />
+
+          Back to Signals and Systems
+
+        </Link>
+
+        <div className="mt-5 flex flex-wrap items-end justify-between gap-5 border-b border-pencil pb-6">
+
+          <div>
+
+            <p className="elevit-label">
+              The Study Desk / Reading room
+            </p>
+
+            <h1 className="mt-3 font-editorial text-[clamp(2rem,5vw,3.5rem)] font-bold leading-tight tracking-[-0.04em] text-ink">
+
+              Signals and Systems
+
+              <span className="text-terracotta">
+                .
+              </span>
+
+            </h1>
+
+            <p className="mt-3 text-sm text-graphite">
+              Handwritten notes · Set 1
+            </p>
+
+          </div>
+
+          <div className="inline-flex items-center gap-2 text-sm text-graphite">
+
+            <BookOpen
+              size={18}
+              className="text-terracotta"
+              aria-hidden="true"
+            />
+
+            48 pages
+
+          </div>
+
+        </div>
+
+      </header>
+
+      {/* ACTUAL VERTICAL NOTES READER */}
+
+      <section
+        aria-label="Signals and Systems handwritten notes"
+        className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-10"
+      >
+
+        <NotesViewer />
+
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-pencil pt-5">
 
           <Link
-            href="/notes"
-            className="mb-10 inline-flex items-center gap-2 text-sm text-[#94A9C5] transition hover:text-[#38DDF2]"
+            href="/notes/signals-and-systems"
+            className="elevit-link"
           >
-            <ArrowLeft size={17} />
-            Back to Notes
+
+            <ArrowLeft
+              size={16}
+              aria-hidden="true"
+            />
+
+            Back to subject
+
           </Link>
 
-          <div className="mb-7 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#38DDF2]/20 bg-[#38DDF2]/[0.07]">
-            <AudioWaveform size={31} className="text-[#38DDF2]" />
-          </div>
+          <a
+            href="#top"
+            className="elevit-link"
+          >
 
-          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.22em] text-[#38DDF2]">
-            ENGINEERING RESOURCES
-          </p>
+            <ArrowUp
+              size={16}
+              aria-hidden="true"
+            />
 
-          <h1 className="max-w-4xl text-4xl font-bold leading-tight tracking-tight text-white sm:text-5xl md:text-6xl">
-            Signals and Systems
-          </h1>
+            Back to top
 
-          <p className="mt-5 max-w-3xl text-base leading-8 text-[#94A9C5] sm:text-lg">
-            Explore 48 pages of Signals and Systems handwritten notes.
-            Navigate through the pages, adjust the reading zoom, and save
-            your progress as you study and prepare for your examinations.
-          </p>
+          </a>
 
-          <div className="mt-9 flex flex-wrap gap-3">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.04] px-4 py-2 text-sm text-[#CBD5E1]">
-              <BookOpen size={16} className="text-[#38DDF2]" />
-              Notes Set 1
-            </div>
-
-            <div className="rounded-full border border-white/[0.08] bg-white/[0.04] px-4 py-2 text-sm text-[#CBD5E1]">
-              48 Pages
-            </div>
-          </div>
-
-          <div className="mt-10 h-px bg-gradient-to-r from-[#38DDF2]/30 via-white/[0.08] to-transparent" />
         </div>
+
       </section>
 
-      <section className="relative px-4 pb-24 sm:px-6">
-        <div className="mx-auto max-w-5xl">
-          <div className="mb-8">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#38DDF2]">
-              STUDY MATERIAL
-            </p>
-            <h2 className="text-2xl font-bold text-white sm:text-3xl">
-              Signals and Systems – Notes Set 1
-            </h2>
-            <p className="mt-2 text-sm text-[#8292AC]">
-              Navigate, zoom, save your reading position, or print all
-              48 pages from the interactive reader.
-            </p>
-          </div>
+      {/* FOOTER */}
 
-          <NotesViewer />
+      <footer className="border-t border-pencil px-5 py-7">
 
-          <div className="mt-14 rounded-3xl border border-[#38DDF2]/15 bg-gradient-to-br from-[#141F32] to-[#111827] px-6 py-9 text-center sm:px-10">
-            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#38DDF2]/20 bg-[#38DDF2]/[0.08]">
-              <BookOpen size={25} className="text-[#38DDF2]" />
-            </div>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
 
-            <h2 className="text-2xl font-bold text-white">
-              Finished studying?
-            </h2>
+          <Link
+            href="/"
+            className="elevit-brand inline-flex min-h-11 items-center text-2xl text-terracotta"
+          >
 
-            <p className="mt-3 text-sm leading-7 text-[#94A9C5]">
-              You have reached the end of this 48-page notes collection.
-              Keep learning and revising with ELEVIT.
-            </p>
+            ELEVIT.
 
-            <Link
-              href="/notes"
-              className="mt-7 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#38DDF2] to-[#4D9BF5] px-6 py-3 text-sm font-semibold text-[#07111F] transition hover:brightness-110"
-            >
-              <ArrowLeft size={16} />
-              Back to All Notes
-            </Link>
-          </div>
+          </Link>
 
-          <div className="mt-8 text-center">
-            <a
-              href="#top"
-              className="inline-flex items-center gap-2 text-sm text-[#8292AC] transition hover:text-[#38DDF2]"
-            >
-              <ArrowUp size={16} />
-              Back to top
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <footer className="relative border-t border-white/[0.06] px-6 py-9">
-        <div className="mx-auto max-w-7xl text-center">
-          <p className="text-sm text-[#718096]">
-            <span className="font-semibold text-[#38DDF2]">ELEVIT</span>
-            {" "}· By Elevate Orbit
+          <p className="text-xs text-graphite">
+            Built by a student, for students.
           </p>
-          <p className="mt-2 text-xs text-[#526078]">
+
+          <p className="text-xs text-graphite">
             Learn. Build. Grow.
           </p>
+
         </div>
+
       </footer>
+
     </main>
   );
 }

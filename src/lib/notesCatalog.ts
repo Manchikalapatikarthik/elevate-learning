@@ -1,3 +1,4 @@
+
 export type NoteSubject = {
   name: string;
   semester: string;
@@ -182,15 +183,6 @@ export const notesCatalog: NoteSubject[] = [
     ],
   },
 
-  {
-    name: "Universal Human Values",
-    semester: "Semester 3",
-    aliases: [
-      "uhv",
-      "human values",
-    ],
-  },
-
   // =====================================================
   // SEMESTER 4
   // =====================================================
@@ -369,46 +361,6 @@ export const notesCatalog: NoteSubject[] = [
       "iot",
       "internet of things",
       "cognitive",
-    ],
-  },
-
-  {
-    name: "Project Work Phase I",
-    semester: "Semester 7",
-    aliases: [
-      "project",
-      "project work",
-    ],
-  },
-
-  // =====================================================
-  // SEMESTER 8
-  // =====================================================
-
-  {
-    name: "Professional Elective 5",
-    semester: "Semester 8",
-    aliases: [
-      "elective 5",
-      "professional elective",
-    ],
-  },
-
-  {
-    name: "Professional Elective 6",
-    semester: "Semester 8",
-    aliases: [
-      "elective 6",
-      "professional elective",
-    ],
-  },
-
-  {
-    name: "Project Work Phase II",
-    semester: "Semester 8",
-    aliases: [
-      "project",
-      "project work",
     ],
   },
 ];
