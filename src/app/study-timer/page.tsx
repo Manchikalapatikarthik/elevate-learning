@@ -52,6 +52,7 @@ import { auth, db } from "../../firebase";
 
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import StudyHourglass from "../components/StudyHourglass";
 
 /* ==========================================
    TYPES
@@ -62,7 +63,8 @@ type Mode =
   | "Deep Study"
   | "Custom"
   | "Short Break"
-  | "Long Break";
+  | "Long Break"
+  | "Hourglass";
 
 type StudySession = {
   id: string;
@@ -103,6 +105,11 @@ const TIMER_MODES: {
     name: "Custom",
     minutes: 30,
     description: "Your own rhythm",
+  },
+  {
+    name: "Hourglass",
+    minutes: 0,
+    description: "Study at your own pace",
   },
   {
     name: "Short Break",
@@ -206,16 +213,18 @@ function formatTime(totalSeconds: number) {
 }
 
 function formatMinutes(minutes: number) {
-  const safe = Math.max(0, Math.round(minutes));
+  const seconds = Number.isFinite(minutes)
+    ? Math.max(0, Math.round(minutes * 60)) : 0;
 
-  if (safe < 60) return `${safe} min`;
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor(seconds % 3600 / 60);
+  const s = seconds % 60;
 
-  const hours = Math.floor(safe / 60);
-  const remainder = safe % 60;
-
-  return remainder
-    ? `${hours}h ${remainder}m`
-    : `${hours}h`;
+  return [
+    h ? h + 'h' : '',
+    m ? m + 'm' : '',
+    s ? s + 's' : ''
+  ].filter(Boolean).join(' ') || '0m';
 }
 
 function dateKey(date: Date) {
@@ -311,12 +320,14 @@ function TimerDial({
   mode,
   running,
   saving,
+  finished,
 }: {
   timeLeft: number;
   totalSeconds: number;
   mode: Mode;
   running: boolean;
   saving: boolean;
+  finished: boolean;
 }) {
   const radius = 129;
 
@@ -344,8 +355,8 @@ function TimerDial({
       ? isBreakMode(mode)
         ? "Enjoy your break"
         : "Stay focused"
-      : timeLeft === 0
-        ? "Session complete"
+      : finished
+        ? "Session ended"
         : progress > 0
           ? "Paused"
           : "Ready when you are";
@@ -365,8 +376,8 @@ function TimerDial({
             cx="150"
             cy="150"
             r="129"
-            fill="#F6F3EA"
-            stroke="#DCD8CE"
+            fill="var(--elevit-paper)"
+            stroke="var(--elevit-pencil)"
             strokeWidth="1.5"
           />
 
@@ -375,7 +386,7 @@ function TimerDial({
             cy="150"
             r="108"
             fill="none"
-            stroke="#DCD8CE"
+            stroke="var(--elevit-pencil)"
             strokeWidth="0.8"
           />
 
@@ -413,8 +424,8 @@ function TimerDial({
                   }
                   stroke={
                     index % 5 === 0
-                      ? "#6B6A61"
-                      : "#DCD8CE"
+                      ? "var(--elevit-graphite)"
+                      : "var(--elevit-pencil)"
                   }
                   strokeWidth={
                     index % 5 === 0
@@ -573,8 +584,25 @@ function FocusDesk({
   const [taskText, setTaskText] =
     useState("");
 
-  const deadlineRef =
+  const startedAtRef =
     useRef<number | null>(null);
+
+  const elapsedMsRef = useRef(0);
+
+  const [sessionStarted, setSessionStarted] =
+    useState(false);
+
+  const [finished, setFinished] =
+    useState(false);
+
+  const readElapsedMs = useCallback(() => {
+    const start = startedAtRef.current;
+
+    return elapsedMsRef.current +
+      (start === null
+        ? 0
+        : Math.max(0, Date.now() - start));
+  }, []);
 
   const completionRef =
     useRef(false);
@@ -607,14 +635,30 @@ function FocusDesk({
   const activeSubject =
     selectedSubject.trim() || "General Study";
 
-  const sessionStarted =
-    timeLeft < totalSeconds;
+  const elapsedSeconds = mode === "Hourglass"
+    ? timeLeft
+    : Math.max(0, totalSeconds - timeLeft);
 
   const locked =
     running ||
     saving ||
     Boolean(pendingSession) ||
-    (sessionStarted && timeLeft > 0);
+    sessionStarted;
+
+  useEffect(() => {
+    if (!locked) return;
+
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+
+    window.addEventListener("beforeunload", warn);
+
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+    };
+  }, [locked]);
 
   /* ==========================================
      LOCAL SETTINGS
@@ -996,6 +1040,7 @@ function FocusDesk({
       if (
         auth.currentUser?.uid !== user.uid
       ) {
+        setError("Sign in to the original account before saving.");
         return;
       }
 
@@ -1031,7 +1076,7 @@ function FocusDesk({
         setPendingSession(null);
 
         setMessage(
-          "Focus session complete. Saved to your ELEVIT account."
+          formatMinutes(record.durationMinutes) + " saved to your ELEVIT account."
         );
 
       } catch (err) {
@@ -1058,17 +1103,32 @@ function FocusDesk({
   ========================================== */
 
   const completeSession = useCallback(
-    () => {
-      if (completionRef.current) return;
+    (seconds: number, natural: boolean) => {
+
+      if (
+        completionRef.current ||
+        savingRef.current ||
+        seconds < 1
+      ) return;
 
       completionRef.current = true;
 
-      deadlineRef.current = null;
+      startedAtRef.current = null;
+      elapsedMsRef.current = seconds * 1000;
 
       setRunning(false);
-      setTimeLeft(0);
+      setSessionStarted(false);
+      setFinished(true);
 
-      playCompletionSound();
+      setTimeLeft(
+        mode === "Hourglass"
+          ? seconds
+          : Math.max(0, totalSeconds - seconds)
+      );
+
+      if (natural) {
+        playCompletionSound();
+      }
 
       if (isBreakMode(mode)) {
         setMessage(
@@ -1077,73 +1137,55 @@ function FocusDesk({
         return;
       }
 
-      if (
-        auth.currentUser?.uid !== user.uid
-      ) {
-        return;
-      }
-
-      const sessionRef = doc(
-        collection(
-          db,
-          "users",
-          user.uid,
-          "studySessions"
-        )
-      );
-
       const record: PendingSession = {
-        id: sessionRef.id,
+        id: doc(
+          collection(
+            db,
+            "users",
+            user.uid,
+            "studySessions"
+          )
+        ).id,
+
         subject: activeSubject,
         mode,
-        durationMinutes: duration,
-        completedAt:
-          new Date().toISOString(),
+        durationMinutes: seconds / 60,
+        completedAt: new Date().toISOString(),
       };
 
       setPendingSession(record);
-
-      setMessage(
-        "Focus session complete. Saving..."
-      );
+      setMessage("");
 
       void saveSession(record);
     },
 
     [
       activeSubject,
-      duration,
       mode,
+      totalSeconds,
       playCompletionSound,
       saveSession,
       user.uid,
     ]
   );
 
-  /* ==========================================
-     ACCURATE COUNTDOWN
-  ========================================== */
-
   useEffect(() => {
     if (!running) return;
 
     function tick() {
-      const deadline =
-        deadlineRef.current;
+      if (startedAtRef.current === null) return;
 
-      if (deadline === null) return;
+      const seconds =
+        Math.floor(readElapsedMs() / 1000);
 
-      const remaining = Math.max(
-        0,
-        Math.ceil(
-          (deadline - Date.now()) / 1000
-        )
-      );
+      if (mode === "Hourglass") {
+        setTimeLeft(seconds);
 
-      setTimeLeft(remaining);
+      } else if (seconds >= totalSeconds) {
+        completeSession(totalSeconds, true);
 
-      if (remaining === 0) {
-        completeSession();
+      } else {
+        setTimeLeft(totalSeconds - seconds);
       }
     }
 
@@ -1166,73 +1208,131 @@ function FocusDesk({
       );
     };
 
-  }, [running, completeSession]);
-
-  /* ==========================================
-     TIMER CONTROLS
-  ========================================== */
+  }, [
+    running,
+    mode,
+    totalSeconds,
+    readElapsedMs,
+    completeSession
+  ]);
 
   function startTimer() {
     if (
       running ||
       saving ||
-      pendingSession
-    ) {
-      return;
-    }
+      pendingSession ||
+      savingRef.current ||
+      startedAtRef.current !== null
+    ) return;
 
     prepareAudio();
 
-    const seconds =
-      timeLeft > 0
-        ? timeLeft
-        : totalSeconds;
+    if (!sessionStarted) {
+      elapsedMsRef.current = 0;
+
+      setTimeLeft(
+        mode === "Hourglass"
+          ? 0
+          : totalSeconds
+      );
+    }
 
     completionRef.current = false;
 
-    deadlineRef.current =
-      Date.now() + seconds * 1000;
+    startedAtRef.current = Date.now();
 
-    setTimeLeft(seconds);
+    setSessionStarted(true);
+    setFinished(false);
 
     setError("");
     setMessage("");
-
     setRunning(true);
   }
 
   function pauseTimer() {
-    if (!running) return;
+    if (startedAtRef.current === null) return;
 
-    const remaining = Math.max(
-      0,
-      Math.ceil(
-        (
-          (deadlineRef.current ?? Date.now()) -
-          Date.now()
-        ) / 1000
-      )
-    );
+    elapsedMsRef.current = readElapsedMs();
+    startedAtRef.current = null;
 
-    if (remaining === 0) {
-      completeSession();
+    const seconds =
+      Math.floor(elapsedMsRef.current / 1000);
+
+    if (
+      mode !== "Hourglass" &&
+      seconds >= totalSeconds
+    ) {
+      completeSession(totalSeconds, true);
       return;
     }
 
-    deadlineRef.current = null;
+    setTimeLeft(
+      mode === "Hourglass"
+        ? seconds
+        : totalSeconds - seconds
+    );
 
-    setTimeLeft(remaining);
     setRunning(false);
   }
 
-  function resetTimer() {
-    if (saving || pendingSession) return;
+  function finishTimer() {
+    if (
+      !sessionStarted ||
+      saving ||
+      pendingSession ||
+      isBreakMode(mode)
+    ) return;
 
-    deadlineRef.current = null;
+    const elapsed =
+      Math.floor(readElapsedMs() / 1000);
+
+    const seconds =
+      mode === "Hourglass"
+        ? elapsed
+        : Math.min(totalSeconds, elapsed);
+
+    if (seconds < 1) {
+      setError(
+        "Study for at least one second before saving."
+      );
+      return;
+    }
+
+    completeSession(
+      seconds,
+      mode !== "Hourglass" &&
+        seconds === totalSeconds
+    );
+  }
+
+  function resetTimer() {
+    if (
+      saving ||
+      pendingSession ||
+      savingRef.current
+    ) return;
+
+    if (
+      sessionStarted &&
+      !window.confirm(
+        "Discard this unsaved session?"
+      )
+    ) return;
+
+    startedAtRef.current = null;
+    elapsedMsRef.current = 0;
     completionRef.current = false;
 
+    setSessionStarted(false);
+    setFinished(false);
     setRunning(false);
-    setTimeLeft(totalSeconds);
+
+    setTimeLeft(
+      mode === "Hourglass"
+        ? 0
+        : totalSeconds
+    );
+
     setMessage("");
     setError("");
   }
@@ -1243,12 +1343,18 @@ function FocusDesk({
     const minutes =
       next === "Custom"
         ? customMinutes
-        : TIMER_MODES.find(
-            (item) => item.name === next
-          )?.minutes ?? 25;
+        : (
+            TIMER_MODES.find(
+              item => item.name === next
+            )?.minutes ?? 25
+          );
 
-    deadlineRef.current = null;
+    startedAtRef.current = null;
+    elapsedMsRef.current = 0;
     completionRef.current = false;
+
+    setSessionStarted(false);
+    setFinished(false);
 
     setMode(next);
     setRunning(false);
@@ -1258,24 +1364,30 @@ function FocusDesk({
     setError("");
   }
 
-  function changeCustomMinutes(
-    value: number
-  ) {
-    if (locked) return;
+  function changeCustomMinutes(value: number) {
+    if (
+      locked ||
+      !Number.isFinite(value)
+    ) return;
 
     const minutes = Math.min(
       180,
-      Math.max(
-        1,
-        Math.round(value)
-      )
+      Math.max(1, Math.round(value))
     );
 
     setCustomMinutes(minutes);
 
     if (mode === "Custom") {
+      elapsedMsRef.current = 0;
+      startedAtRef.current = null;
+
+      setFinished(false);
       setTimeLeft(minutes * 60);
+
       completionRef.current = false;
+
+      setMessage("");
+      setError("");
     }
   }
 
@@ -1730,9 +1842,8 @@ function FocusDesk({
 
                       <p className="mt-2 text-xs text-graphite">
 
-                        {item.name === "Custom"
-                          ? customMinutes
-                          : item.minutes} min
+                        {item.name === "Hourglass" ? "Count up" :
+                          `${item.name === "Custom" ? customMinutes : item.minutes} min`}
 
                         <span className="hidden sm:inline">
                           {" · "}
@@ -1826,13 +1937,98 @@ function FocusDesk({
 
               <div className="py-9">
 
-                <TimerDial
-                  timeLeft={timeLeft}
-                  totalSeconds={totalSeconds}
-                  mode={mode}
-                  running={running}
-                  saving={saving}
-                />
+
+
+                {mode === "Hourglass" ? (
+
+                  <div className="text-center">
+
+                    <p className={LABEL}>
+                      The Hourglass
+                    </p>
+
+                    <div
+                      key={Math.floor(timeLeft / 300)}
+                      className={
+                        timeLeft >= 300
+                          ? "hourglass-turn"
+                          : ""
+                      }
+                    >
+
+                      <StudyHourglass
+                        elapsedSeconds={timeLeft}
+                        running={running}
+                      />
+
+                    </div>
+
+                    <p
+                      role="timer"
+                      className="font-technical text-4xl font-semibold tabular-nums text-ink sm:text-5xl"
+                    >
+
+                      {[
+                        Math.floor(timeLeft / 3600),
+                        Math.floor(timeLeft % 3600 / 60),
+                        timeLeft % 60
+                      ].map(
+                        n => String(n).padStart(2, "0")
+                      ).join(":")}
+
+                    </p>
+
+                    <p className="mt-3 text-sm text-graphite">
+
+                      {saving
+                        ? "Saving..."
+                        : pendingSession
+                          ? "Save pending"
+                          : running
+                            ? "Focusing"
+                            : finished
+                              ? "Session ended"
+                              : sessionStarted
+                                ? "Paused"
+                                : "Ready when you are"}
+
+                    </p>
+
+                    <style jsx>{`
+                      @media (prefers-reduced-motion: no-preference) {
+
+                        .hourglass-turn {
+                          animation: hourglassTurn
+                            650ms ease-in-out;
+                        }
+
+                        @keyframes hourglassTurn {
+                          from {
+                            transform: rotate(180deg);
+                          }
+
+                          to {
+                            transform: rotate(0deg);
+                          }
+                        }
+
+                      }
+                    `}</style>
+
+                  </div>
+
+                ) : (
+
+                  <TimerDial
+                    timeLeft={timeLeft}
+                    totalSeconds={totalSeconds}
+                    mode={mode}
+                    running={running}
+                    saving={saving}
+                    finished={finished}
+                  />
+
+                )}
 
                 <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
 
@@ -1884,7 +2080,7 @@ function FocusDesk({
                       ? "Saving..."
                       : running
                         ? "Pause"
-                        : timeLeft === 0
+                        : finished
                           ? "Start again"
                           : sessionStarted
                             ? "Resume"
@@ -1893,6 +2089,27 @@ function FocusDesk({
                               : "Start focus"}
 
                   </button>
+
+                  {sessionStarted &&
+                    !isBreakMode(mode) &&
+                    !saving &&
+                    !pendingSession && (
+
+                    <button
+                      type="button"
+                      onClick={finishTimer}
+                      className={BUTTON}
+                    >
+
+                      <CheckCircle2 size={18} />
+
+                      {mode === "Hourglass"
+                        ? "Stop & Save"
+                        : "Finish & Save"}
+
+                    </button>
+
+                  )}
 
                 </div>
 
@@ -2066,7 +2283,7 @@ function FocusDesk({
 
                   <dd className="text-sm font-medium tabular-nums">
                     {formatTime(
-                      totalSeconds - timeLeft
+                      elapsedSeconds
                     )}
                   </dd>
 
@@ -2097,7 +2314,7 @@ function FocusDesk({
 
                 {loadingHistory
                   ? "—"
-                  : statistics.todayMinutes}
+                  : formatMinutes(statistics.todayMinutes)}
 
                 <span className="text-base font-normal text-graphite">
 
@@ -2473,12 +2690,12 @@ function FocusDesk({
                       >
 
                         <p className="mb-3 min-h-6 text-center text-[10px] tabular-nums text-graphite sm:text-xs">
-                          {day.minutes}m
+                          {formatMinutes(day.minutes)}
                         </p>
 
                         <div
                           role="img"
-                          aria-label={`${day.day}: ${formatMinutes(day.minutes)}. ${day.subjectMinutes.map(([subject, minutes]) => `${subject}: ${minutes} minutes`).join(", ")}`}
+                          aria-label={`${day.day}: ${formatMinutes(day.minutes)}. ${day.subjectMinutes.map(([subject, minutes]) => `${subject}: ${formatMinutes(minutes)}`).join(", ")}`}
                           className="flex h-40 w-full max-w-[65px] items-end bg-desk-muted sm:h-56"
                         >
 

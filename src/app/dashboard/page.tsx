@@ -150,18 +150,18 @@ function dateKey(date: Date) {
 }
 
 function formatMinutes(minutes: number) {
-  const safe = Math.max(0, Math.round(minutes));
+  const seconds = Number.isFinite(minutes)
+    ? Math.max(0, Math.round(minutes * 60)) : 0;
 
-  if (safe < 60) {
-    return `${safe} min`;
-  }
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor(seconds % 3600 / 60);
+  const s = seconds % 60;
 
-  const hours = Math.floor(safe / 60);
-  const remainder = safe % 60;
-
-  return remainder
-    ? `${hours}h ${remainder}m`
-    : `${hours}h`;
+  return [
+    h ? h + 'h' : '',
+    m ? m + 'm' : '',
+    s ? s + 's' : ''
+  ].filter(Boolean).join(' ') || '0m';
 }
 
 function convertFirestoreDate(
@@ -873,7 +873,7 @@ function StudentDesk({ user }: { user: User }) {
             <p className="mt-5 font-editorial text-4xl font-bold tabular-nums">
 
               {historyAvailable
-                ? stats.todayMinutes
+                ? formatMinutes(stats.todayMinutes)
                 : "—"}
 
               <span className="text-lg font-normal text-graphite">
@@ -1184,7 +1184,7 @@ function StudentDesk({ user }: { user: User }) {
                     >
 
                       <p className="mb-3 text-[10px] tabular-nums text-graphite sm:text-xs">
-                        {day.minutes}m
+                        {formatMinutes(day.minutes)}
                       </p>
 
                       <div
