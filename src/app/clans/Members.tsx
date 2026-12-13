@@ -6,10 +6,11 @@ import css from "./clans.module.css";
 type Props = {
   team: NonNullable<Data["mine"]>;
   busy:boolean;
+  studying:string[]|null;
   run:(action:string, fields:Record<string,unknown>)=>Promise<void>;
 };
 
-export default function Members({team,busy,run}:Props) {
+export default function Members({team,busy,run,studying}:Props) {
   const owner = team.owner===team.me;
   const me = team.members.find(m=>m.id===team.me);
   const former = team.seconds-team.members.reduce((n,m)=>n+m.seconds,0);
@@ -20,6 +21,7 @@ export default function Members({team,busy,run}:Props) {
         <summary><span className={css.initial}>{m.name[0]}</span>
           <span><strong>{m.name}{m.id===team.me && " (you)"}</strong>
             <small>{m.id===team.owner?<><Crown className={css.crown} size={14}/> Owner</>:"Member"} · {m.id.slice(0,6)}</small>
+            {studying?.includes(m.id) && <small className={css.online}>Studying now</small>}
           </span><b>{duration(m.seconds)}</b><ChevronDown size={16}/></summary>
         <div className={css.bio}>
           <small>COLLEGE</small>{m.college||"Not shared"}

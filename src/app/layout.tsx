@@ -1,3 +1,4 @@
+import TimerHost from "./study-timer/TimerHost";
 
 import type { Metadata } from "next";
 
@@ -162,6 +163,7 @@ export default function RootLayout({
 
         {/* WEBSITE CONTENT */}
 
+        <TimerHost />
         {children}
 
         {/* GLOBAL CONTRIBUTION POPUP */}
