@@ -82,3 +82,5 @@
 .danger button[type=submit] {background:#973d30;color:white;margin:0 8px 8px 0}
 .danger summary:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
 .bio button.remove {border-color:var(--accent);color:var(--accent)}
+.saved {display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between;background:var(--elevit-ivory);border:var(--line);border-left:4px solid var(--elevit-sage);border-radius:8px;padding:16px 22px;margin-bottom:20px}
+.saved strong {font:600 18px/1.5 var(--elevit-font-brand);font-variant-numeric:tabular-nums}

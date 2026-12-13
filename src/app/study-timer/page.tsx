@@ -1065,6 +1065,11 @@ function FocusDesk({
             record.durationMinutes,
           completedAt: serverTimestamp(),
         });
+        // Refresh clan credit only after a successful personal save.
+        if (user && process.env.NODE_ENV === "development") {
+          void import("../clans/syncTimer").then(({syncTimer}) => syncTimer(user))
+            .catch(() => console.warn("Open Study Clans to retry sync."));
+        }
 
         setSessions((current) => [
           record,

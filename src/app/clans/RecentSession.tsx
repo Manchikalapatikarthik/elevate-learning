@@ -3,7 +3,6 @@ import { onAuthStateChanged } from "firebase/auth";
 import { collection, limit, onSnapshot, orderBy, query } from "firebase/firestore";
 import { auth, db } from "../../firebase";
 
-// The sample roster has no Firebase IDs. Only read the viewer's own session.
 export default function RecentSession() {
   const [text, setText] = useState("Checking your timer…");
   useEffect(() => {
