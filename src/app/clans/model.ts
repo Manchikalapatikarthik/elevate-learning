@@ -9,6 +9,7 @@ export type Summary = { career?:Career; access?:"open"|"request"|"closed"; reque
 export type Winner = { id:string; name:string; seconds:number; start:number };
 export type Person = { coLeader?:boolean; estimate?:number[]; pending?:number; id:string; name:string; college:string; recent:string; seconds:number };
 export type Data = {
+  environment?:"Live"|"Preview"|"Dev";
   start:number; board:Summary[]; history:Winner[];
   mine: null | (Summary & { me:string; owner:string; requests:{id:string; name:string}[]; sharing:boolean; goal:number; teamDays:number[]; personalDays:number[]; members:Person[] });
 };

@@ -62,7 +62,6 @@ function Countdown({start}:{start:number}) {
 export default function Clans({view}:{view:View}) {
   const [user,setUser] = useState<User|null>();
   useEffect(() => onAuthStateChanged(auth,setUser,()=>setUser(null)),[]);
-  if (process.env.NODE_ENV !== "development") return <main className={css.root}>Study Clans is in testing.</main>;
   if (user === undefined) return <main className={css.root}>Checking sign-in…</main>;
   if (!user) return <main className={css.root}><h1>Study <em>Clans</em></h1>
     <p>Sign in to create or join a study team.</p><Link className={css.primary} href="/login">Sign in ↗</Link></main>;
@@ -102,7 +101,7 @@ function Workspace({user,view}:{user:User;view:View}) {
         if (user.uid !== auth.currentUser?.uid) throw new Error("Account changed. Refresh.");
         const res = await fetch("/api/clans",{method:"POST",cache:"no-store",
           headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body)});
-        const json = await res.json().catch(()=>{throw new Error("Clan API error "+res.status+". Check the development terminal.");});
+        const json = await res.json().catch(()=>{throw new Error("Clan API error "+res.status+". Please retry.");});
         if (!res.ok) throw new Error(json.error || "Request failed.");
         return json;
       }
@@ -304,7 +303,7 @@ function Workspace({user,view}:{user:User;view:View}) {
       const form = new FormData(e.currentTarget);
       run("create",{access:form.get("access"),name:form.get("name"),about:form.get("about"),emblem});
     }}>
-      <h2>Start a clan</h2><p>All signed-in testers can see the name and goals. Members see your name and contribution.</p>
+      <h2>Start a clan</h2><p>All signed-in students can see the name and goals. Members see your name and contribution.</p>
       <label>Clan name<input name="name" minLength={3} maxLength={32} required/></label>
       <Access/>
       <label>Study goals<input name="about" maxLength={120}/></label>
@@ -312,6 +311,6 @@ function Workspace({user,view}:{user:User;view:View}) {
         {badges.map((name,i)=><button type="button" aria-pressed={emblem===i} aria-label={name} key={name} onClick={()=>choose(i)}><Shield index={i}/></button>)}
       </div></fieldset><button className={css.primary} disabled={busy}>Create clan</button>
     </form>}
-    <aside>Firebase test · Refreshes every {live?"15 seconds":"minute"} while visible {reload}</aside>
+    <aside>{data.environment==="Live" ? "" : "Test data · "}Refreshes every {live?"15 seconds":"minute"} while visible {reload}</aside>
   </main>;
 }

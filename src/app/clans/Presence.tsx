@@ -24,7 +24,7 @@ export function useStudyPresence({uid,active}:{uid:string;active:boolean}) {
   const [enabled,enable] = useState(false);
   const [status,setStatus] = useState("");
   useEffect(()=>{
-    if (!enabled || !active || process.env.NODE_ENV!=="development") return;
+    if (!enabled || !active) return;
     const tab=crypto.randomUUID();
     const refresh = () => window.dispatchEvent(new Event("elevit:presence"));
     let member="";
@@ -69,7 +69,6 @@ export function useStudyPresence({uid,active}:{uid:string;active:boolean}) {
       stop();
     };
   },[uid,enabled,active]);
-  if (process.env.NODE_ENV!=="development") return null;
   return <div className="my-2 max-w-xs border-t border-pencil pt-2 text-sm text-ink">
     <label className="inline-flex items-center gap-2 cursor-pointer">
       <input type="checkbox" checked={enabled} onChange={e=>{enable(e.target.checked);setStatus("");}}/>

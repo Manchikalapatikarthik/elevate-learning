@@ -20,7 +20,9 @@ const reply = (body: object, status = 200) =>
   Response.json(body, {status, headers: {"Cache-Control":"private, no-store"}});
 
 export async function POST(req: Request) {
-  if (process.env.NODE_ENV !== "development") return reply({error:"Development only."},404);
+  const live = process.env.NODE_ENV === "production" && process.env.VERCEL_ENV === "production";
+  const suffix = live ? "Live" : process.env.VERCEL_ENV === "preview" ? "Preview" : "Dev";
+  if (process.env.CLAN_DISABLE === "1") return reply({error:"Study Clans is temporarily unavailable."},503);
   const bearer = req.headers.get("authorization")?.match(/^Bearer (\S+)$/i);
   if (!bearer) return reply({error:"Please sign in."},401);
   const claims = await adminAuth.verifyIdToken(bearer[1], true).catch(() => null);
@@ -28,11 +30,11 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   if (!body || typeof body.action !== "string") return reply({error:"Invalid request."},400);
   const user = hash(claims.uid);
-  const teams = adminDb.collection("studyClansDev");
-  const links = adminDb.collection("studyClanLinksDev");
+  const teams = adminDb.collection("studyClans" + suffix);
+  const links = adminDb.collection("studyClanLinks" + suffix);
   const link = links.doc(user);
-  const scores = adminDb.collection("studyClanWeeksDev");
-  const ledgers = adminDb.collection("studyClanCreditsDev");
+  const scores = adminDb.collection("studyClanWeeks" + suffix);
+  const ledgers = adminDb.collection("studyClanCredits" + suffix);
   const start = monday(Date.now());
   async function sync(uid:string) {
     const ledgerRef = ledgers.doc(user + "-" + start);
@@ -172,7 +174,7 @@ export async function POST(req: Request) {
           seconds:m.week === start ? m.seconds ?? 0 : 0,
           estimate:includeLive ? project(m,start,now) : []
         }))} : null;
-      return reply({mine,board,start,careers:includeCareers ? careers(completed,start) : undefined,history:Array.from(past.values()).flat().sort((a,b)=>b.start-a.start)});
+      return reply({environment:suffix,mine,board,start,careers:includeCareers ? careers(completed,start) : undefined,history:Array.from(past.values()).flat().sort((a,b)=>b.start-a.start)});
     }
     await adminDb.runTransaction(async tx => {
       const membership = await tx.get(link);
