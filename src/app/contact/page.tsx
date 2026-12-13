@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import InstagramLink from "../components/InstagramLink";
 import {
   ArrowUpRight,
   ArrowRight,
@@ -368,13 +369,13 @@ export default function ContactPage() {
 
             </p>
 
-            <h1 className="mt-7 font-editorial text-[clamp(3.2rem,7.5vw,7rem)] font-bold leading-[1.02] tracking-[-0.06em] text-ink">
+            <h1 className="mt-7 font-editorial text-[clamp(2.5rem,6vw,6rem)] font-bold leading-[1.02] tracking-[-0.06em] text-ink">
 
               Let&apos;s start a
 
               <br />
 
-              <span className="relative inline-block text-terracotta">
+              <span className="relative inline-block max-w-full break-words text-terracotta">
 
                 conversation.
 
@@ -655,6 +656,17 @@ export default function ContactPage() {
 
         </section>
 
+        {/* SOCIAL MEDIA */}
+        <section className="grid gap-10 border-b border-pencil py-16 lg:grid-cols-2 lg:items-center lg:gap-16">
+          <div>
+            <p className="elevit-label text-terracotta">03 / Beyond the desk</p>
+            <h2 className="mt-5 font-editorial text-4xl font-bold leading-tight text-ink sm:text-5xl">Let&apos;s stay <span className="text-terracotta">connected.</span></h2>
+            <p className="mt-6 max-w-xl text-base leading-8 text-graphite">Follow ELEVIT on Instagram for platform updates, new learning resources, announcements and a glimpse into what we are building next.</p>
+            <p className="mt-5 font-editorial text-lg italic text-terracotta">Good things are in the making.</p>
+          </div>
+          <InstagramLink variant="card" />
+        </section>
+
         {/* ==========================================
             CONTRIBUTION MESSAGE
         ========================================== */}
@@ -665,7 +677,7 @@ export default function ContactPage() {
 
             <p className="elevit-label text-terracotta">
 
-              03 / Learning together
+              04 / Learning together
 
             </p>
 
@@ -824,54 +836,8 @@ export default function ContactPage() {
 
         </section>
 
-        {/* ==========================================
-            TEMPORARY PAGE FOOTER
-        ========================================== */}
-
-        <footer className="flex flex-wrap items-center justify-between gap-5 border-t border-pencil pt-8">
-
-          <Link
-            href="/"
-            aria-label="ELEVIT home"
-            className="elevit-brand text-2xl text-terracotta"
-          >
-
-            ELEVIT.
-
-          </Link>
-
-          <p className="text-xs text-graphite">
-
-            Built by a student. For students.
-
-          </p>
-
-          <div className="flex flex-wrap gap-x-5 gap-y-2">
-
-            <Link
-              href="/privacy-policy"
-              className="inline-flex min-h-11 items-center text-xs text-graphite hover:text-terracotta"
-            >
-
-              Privacy Policy
-
-            </Link>
-
-            <Link
-              href="/terms"
-              className="inline-flex min-h-11 items-center text-xs text-graphite hover:text-terracotta"
-            >
-
-              Terms &amp; Conditions
-
-            </Link>
-
-          </div>
-
-        </footer>
-
       </div>
-
+      <Footer />
     </main>
   );
 }
