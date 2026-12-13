@@ -88,6 +88,16 @@
 .saved {display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between;background:var(--elevit-ivory);border:var(--line);border-left:4px solid var(--elevit-sage);border-radius:8px;padding:16px 22px;margin-bottom:20px}
 .saved strong {font:600 18px/1.5 var(--elevit-font-brand);font-variant-numeric:tabular-nums}
 
+
+.scoreMode {display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap;margin:0 0 20px}
+.scoreMode>div {display:flex;gap:6px}
+.scoreMode span {flex:1 1 260px;color:var(--elevit-graphite);font-size:13px}
+.scoreMode button[aria-pressed=true] {color:var(--elevit-paper);background:var(--elevit-ink);outline:none}
+.scoreMode button[aria-pressed=true]:focus-visible {outline:3px solid var(--elevit-sage)}
+.timeCell {text-align:right;font-variant-numeric:tabular-nums}
+.timeCell small,.stats div small:last-child {color:var(--elevit-sage)}
+@media(max-width:520px){.timeCell {max-width:96px}.timeCell small {font-size:10px}}
+
 /* Weekly competition */
 .gap,.ribbon {padding:14px 18px;border-left:3px solid var(--elevit-sage);background:var(--desk-green,var(--elevit-paper));margin:18px 0;font-weight:550}
 .ribbon,.heading,.tag,.choices {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -152,3 +162,22 @@
   .result .shield {width:46px}
   .root[data-view="discover"] nav {column-gap:4px;font-size:11px}
 }
+
+.cupStack {display:grid;gap:20px;min-width:0}
+.cup {border-top:4px solid #be902e}
+.cup h2,.cupStack h2 {margin:10px 0;overflow-wrap:anywhere}
+.cupLine {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:14px 0;border-top:var(--line);overflow-wrap:anywhere}
+.cupLine small {flex-basis:100%}
+.cupLine span {font-variant-numeric:tabular-nums}
+.cupList summary {padding:16px 0;cursor:pointer;font-weight:600;color:var(--accent)}
+.cupList summary:focus-visible {outline:2px solid currentColor;outline-offset:3px}
+
+.league {border-block:var(--line);margin:16px 0;padding:12px 0}
+.league summary,.tierLine {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.league summary {cursor:pointer}
+.league summary:focus-visible {outline:2px solid var(--accent);outline-offset:4px}
+.league summary span,.tierLine b {margin-left:auto;font-variant-numeric:tabular-nums}
+.league summary::after {content:"+";color:var(--accent)}
+.league[open] summary::after {content:"−"}
+.league small {margin-top:12px}
+.tierLine {padding:7px 0;border-top:var(--line)}

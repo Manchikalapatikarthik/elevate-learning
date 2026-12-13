@@ -27,3 +27,29 @@ export function measure(sessions:Session[], start:number, joined:number, now:num
   }
   return {gained, recent, ledger:{until,days}};
 }
+
+// Extrapolate at most 30 seconds past this read. No writes and no client-supplied
+// durations. A member with overlapping tabs has a single active interval.
+export type Pulse = {tab:string;until:number;since?:number};
+type TimedMember = {pulses?:Pulse[]; joined?:number; preview?:Ledger & {start:number}};
+
+export function project(member:TimedMember, start:number, now:number):number[] {
+  const active = member.pulses?.filter(p=>p.until>now && typeof p.since==="number") ?? [];
+  if (!active.length) return [];
+  const old = member.preview?.start===start ? member.preview : undefined;
+  const from = Math.max(member.joined ?? start,start,old?.until ?? 0,
+    Math.min(...active.map(p=>p.since ?? now)));
+  const expires = Math.max(...active.map(p=>p.until));
+  return Array.from({length:31},(_,index)=>{
+    const end = now+index*1000;
+    if (end<=from || end>=expires || end>=start+7*DAY) return 0;
+    // Only tabs that are still active can contribute an estimate.
+    const first = Math.max(from,Math.min(...active.filter(p=>p.until>end).map(p=>p.since ?? end)));
+    let value=0;
+    for (let i=Math.floor((first-start)/DAY);i<7 && start+i*DAY<end;i++) {
+      const seconds = Math.floor((Math.min(end,start+(i+1)*DAY)-Math.max(first,start+i*DAY))/1000);
+      value+=Math.max(0,Math.min(seconds,28800-(old?.days[i] ?? 0)));
+    }
+    return value;
+  });
+}

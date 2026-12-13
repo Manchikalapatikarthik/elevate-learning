@@ -9,6 +9,7 @@ export async function syncTimer(user:User) {
     const res = await fetch("/api/clans",{method:"POST",keepalive:true,
       headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
       body:JSON.stringify({action:"sync"})});
+    if (res.ok) window.dispatchEvent(new Event("elevit:presence"));
     if (!res.ok) console.warn("Open Study Clans to retry weekly sync.");
   } catch { console.warn("Study Clans sync deferred."); }
 }

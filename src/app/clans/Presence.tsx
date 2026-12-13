@@ -38,7 +38,7 @@ export function useStudyPresence({uid,active}:{uid:string;active:boolean}) {
       if (ended || pending || hidden) return;
       pending=true;
       try {
-        const result=await presence(uid,"pulse",{tab,member});
+        const result=await presence(uid,"pulse",{tab,member,live:"yes"});
         if (!result.member) {
           if (!ended) setStatus("No active membership. Open My clan to check your team.");
           return;
@@ -47,7 +47,7 @@ export function useStudyPresence({uid,active}:{uid:string;active:boolean}) {
         member=result.member;
         if (ended || hidden) stop();
         else {
-          setStatus("Visible to your clan");
+          setStatus("Sharing · live time is provisional");
           if (firstPulse) refresh();
         }
       } catch (err) {
@@ -73,7 +73,7 @@ export function useStudyPresence({uid,active}:{uid:string;active:boolean}) {
   return <div className="my-2 max-w-xs border-t border-pencil pt-2 text-sm text-ink">
     <label className="inline-flex items-center gap-2 cursor-pointer">
       <input type="checkbox" checked={enabled} onChange={e=>{enable(e.target.checked);setStatus("");}}/>
-      Share live status with my clan
+      Share status with my clan and include my time in live rankings
     </label>
     {enabled ? <p role="status" className="mt-1 text-xs">
       {active ? status || "Connecting…" : "Ready · visible only while your focus timer runs."}
