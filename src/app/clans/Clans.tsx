@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BookOpen, Crown, Orbit, Plane, Zap, ArrowUpRight } from "lucide-react";
-import { type State, seed, tick, WEEK, ranking, credit, simulate, move } from "./model";
+import { type State, seed, tick, WEEK, ranking, credit, simulate, move, createClan, ownerId } from "./model";
+import Members from "./Members";
 import css from "./clans.module.css";
 
 const links = {
@@ -58,6 +59,12 @@ export default function Clans({ view }: { view: keyof typeof links }) {
 
   function save(next: State, notice: string, redirect = false) {
     try {
+      const raw = localStorage.getItem(key);
+      if (raw && raw !== JSON.stringify(state)) {
+        setState(tick(JSON.parse(raw),Date.now()));
+        report("Clan data changed. Review the current details and try again.");
+        return;
+      }
       localStorage.setItem(key, JSON.stringify(next));
       setState(next);
       report(notice);
@@ -69,8 +76,9 @@ export default function Clans({ view }: { view: keyof typeof links }) {
   if (!state) return <main className={css.root}>Opening Study Clans…</main>;
   const s = state;
   const mine = s.clans[s.mine];
+  const owner = ownerId(s) === 0;
   const board = ranking(s);
-  const rank = board.filter(c => c.minutes > mine.minutes).length + 1;
+  const rank = mine ? board.filter(c => c.minutes > mine.minutes).length + 1 : 0;
   const seconds = Math.max(0, Math.floor((s.start + WEEK - now - s.advance)/1000));
   const remaining = Math.floor(seconds/86400) + "d " +
     [seconds/3600, seconds/60, seconds].map((n,i) => String(Math.floor(n) % (i ? 60 : 24)).padStart(2,"0")).join(":");
@@ -85,16 +93,23 @@ export default function Clans({ view }: { view: keyof typeof links }) {
       <div key={c.id} className={css.row} data-mine={c.id === s.mine}>
         <b>#{1 + board.filter(x => x.minutes > c.minutes).length}</b>
         <Shield index={c.emblem} />
-        <div><strong>{c.name} {champions.some(h => h.name === c.name) && <Crown className={css.crown} aria-label="Champion" />}</strong>
+        <div><strong>{c.name} {champions.some(h => !h.retired && h.name === c.name) && <Crown className={css.crown} aria-label="Champion" />}</strong>
           <small>{c.members}/50 members {c.id === s.mine && " · Yours"}</small></div>
         <b>{duration(c.minutes)}</b>
       </div>)}
     {view === "dashboard" && <Link className={css.link} href="/clans/leaderboard">Full leaderboard ↗</Link>}
   </section>;
 
-  const profile = <section className={css.card}>
+  const profile = !mine ? <section className={css.card}>
+    <h2>Find your next clan</h2>
+    <p>You currently have no clan. Join a team or start one with your classmates.</p>
+    <div className={css.actions}>
+      <Link className={css.primary} href="/clans/discover">Discover clans</Link>
+      <Link className={css.link} href="/clans/create">Create clan ↗</Link>
+    </div>
+  </section> : <section className={css.card}>
     <div className={css.hero}><Shield index={mine.emblem} />
-      <div><small>YOUR CLAN · #{rank}</small><h2>{mine.name}</h2><p>{mine.about}</p></div>
+      <div><small>{owner ? "OWNER" : "MEMBER"} · #{rank}</small><h2>{mine.name}</h2><p>{mine.about}</p></div>
     </div>
     <div className={css.stats}>
       <div><small>Members</small><b>{mine.members}/50</b></div>
@@ -126,18 +141,14 @@ export default function Clans({ view }: { view: keyof typeof links }) {
     {view === "dashboard" && <div className={css.grid}>{profile}{standings}</div>}
     {view === "leaderboard" && standings}
     {view === "my-clan" && <div className={css.grid}>{profile}
-      <section className={css.card}><h2>Contributions</h2>
-        <p>Sample roster · {mine.members} students</p>
-        {["You","Aditi · SRM","Vijay · VIT","Meera · Sathyabama","Other members"].map((name,i) => {
-          if (i && mine.members === 1) return null;
-          const rest = mine.minutes - s.personal;
-          const minutes = [s.personal,Math.floor(rest*.16),Math.floor(rest*.14),Math.floor(rest*.12),
-            rest-Math.floor(rest*.16)-Math.floor(rest*.14)-Math.floor(rest*.12)][i];
-          return <label key={name}>{name} · {duration(minutes)}
-            <progress max={mine.minutes || 1} value={minutes}/></label>;
-        })}
-        <Link className={css.link} href="/clans/discover">Explore clans ↗</Link>
-      </section></div>}
+      {mine && <Members key={mine.name} state={s} save={save} duration={duration} />}
+    </div>}
+    {owner && (view === "discover" || view === "create") &&
+      <section className={css.manage}>
+        <strong>You own {mine.name}.</strong>
+        <p>Transfer ownership to a teammate before joining or creating another clan.</p>
+        <Link className={css.link} href="/clans/my-clan">Manage members ↗</Link>
+      </section>}
     {view === "discover" && <>
       <label>Find a clan<input type="search" value={query} onChange={e => search(e.target.value)} placeholder="Name or study interest" /></label>
       <p>Open to students from any college. Switching leaves earned minutes with your old clan.</p>
@@ -145,21 +156,21 @@ export default function Clans({ view }: { view: keyof typeof links }) {
         <section key={c.id} className={css.card}>
           <div className={css.hero}><Shield index={c.emblem}/><div>
             <small>{c.members}/50 MEMBERS</small><h2>{c.name}</h2><p>{c.about}</p></div></div>
-          <button disabled={s.mine === c.id || c.members >= 50} onClick={() => {
-            if (confirm("Leave " + mine.name + " and join " + c.name + "?")) save(move(s,c.id),"",true);
-          }}>{s.mine === c.id ? "Your clan" : c.members >= 50 ? "Clan full" : "Join clan"}</button>
+          <button disabled={owner || s.mine === c.id || c.members >= 50} onClick={() => {
+            if (confirm((mine ? "Leave " + mine.name + " and join " : "Join ") + c.name + "?")) save(move(s,c.id),"",true);
+          }}>{s.mine === c.id ? "Your clan" : c.members >= 50 ? "Clan full" : owner ? "Transfer first" : "Join clan"}</button>
         </section>)}</div>
       {!results.length && <p>No matches. Try another name or create your own clan.</p>}
     </>}
-    {view === "create" && <form className={css.card} onSubmit={e => {
+    {view === "create" && !owner && <form className={css.card} onSubmit={e => {
       e.preventDefault();
       const data = new FormData(e.currentTarget);
       const name = String(data.get("name")).trim().replace(/\s+/g," ");
       if (name.length < 3 || s.clans.some(c => c.name.toLowerCase() === name.toLowerCase()))
         return report("Choose a unique name with at least three characters.");
-      if (!confirm("Leave " + mine.name + " to start " + name + "?")) return;
-      const clan = {name, about: String(data.get("about")).trim(), emblem, members: 0, minutes: 0};
-      save(move({...s, clans: [...s.clans,clan]},s.clans.length),"",true);
+      if (!confirm((mine ? "Leave " + mine.name + " to start " : "Start ") + name + "?")) return;
+      const clan = {name, about: String(data.get("about")).trim(), emblem};
+      save(createClan(s,clan),"",true);
     }}>
       <h2>Start a clan</h2><p>Up to 50 students from any college. Existing minutes stay with your previous clan.</p>
       <label>Clan name<input name="name" required maxLength={32} minLength={3}/></label>
@@ -172,7 +183,7 @@ export default function Clans({ view }: { view: keyof typeof links }) {
     </form>}
     {view === "championship" && <div className={css.grid}>
       <section className={css.card}><Crown className={css.crown} size={42}/>
-        <h2>{champions.map(h=>h.name).join(" & ") || "The crown awaits"}</h2>
+        <h2>{champions.map(h=>h.name + (h.retired ? " (deleted)" : "")).join(" & ") || "The crown awaits"}</h2>
         <p>Each Monday at midnight IST, the highest total wins the crown for seven days. Empty weeks have no winner. This demo checks the date while open and when reopened.</p>
         <button className={css.primary} onClick={() => {
           if (confirm("Advance the demo by one week and clear weekly scores?")) save(simulate(s),"Demo advanced one week.");
@@ -182,7 +193,7 @@ export default function Clans({ view }: { view: keyof typeof links }) {
       <section className={css.card}><h2>Hall of Fame</h2>
         {!s.history.length && <p>Close a week to record the first champion.</p>}
         {s.history.map(h => <div key={h.start+h.name} className={css.entry}>
-          <small>Week of {date(h.start)}</small><strong>{h.name} · {duration(h.minutes)}</strong></div>)}
+          <small>Week of {date(h.start)}</small><strong>{h.name}{h.retired && " (deleted)"} · {duration(h.minutes)}</strong></div>)}
       </section>
     </div>}
     <aside>Sample data · Saved in this browser only

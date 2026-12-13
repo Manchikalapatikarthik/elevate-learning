@@ -63,3 +63,22 @@
   .root button,.root a {transition:color .2s,background-color .2s}
   @keyframes lift {50%{transform:translateY(-3px) rotate(-5deg)}}
 }
+.manage {background:var(--elevit-paper);border-left:3px solid var(--accent);padding:14px 16px;margin-bottom:18px}
+.manage p {margin:5px 0 8px}
+.list {max-height:65vh;overflow-y:auto}
+.list details {border-top:var(--line)}
+.list summary {display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:12px;cursor:pointer;padding:12px 6px}
+.list summary::-webkit-details-marker {display:none}
+.list summary:hover,.list details[open] {background:var(--elevit-paper)}
+.list summary:focus-visible {outline:2px solid var(--accent);outline-offset:-3px}
+.list details[open] summary > svg {transform:rotate(180deg)}
+.initial {display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--elevit-sage);color:var(--elevit-paper);font:bold 18px Georgia,serif}
+.bio {padding:0 16px 18px}
+.bio small {margin-top:10px}
+.bio button {margin-top:16px;color:var(--accent)}
+@media(max-width:480px){.list summary{gap:6px;font-size:13px}.initial{width:28px;height:28px}}
+.danger {border-top:var(--line);margin-top:18px;padding-top:14px}
+.danger summary {color:var(--accent);font-weight:600;cursor:pointer;padding:8px 0}
+.danger button[type=submit] {background:#973d30;color:white;margin:0 8px 8px 0}
+.danger summary:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+.bio button.remove {border-color:var(--accent);color:var(--accent)}
