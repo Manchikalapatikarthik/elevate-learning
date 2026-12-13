@@ -13,6 +13,7 @@ const navLinks = [
   { label: "Notes", href: "/notes" },
   { label: "Journal", href: "/blog" },
   { label: "Projects", href: "/projects" },
+  { label: "Clans", href: "/clans" },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },
 ];
