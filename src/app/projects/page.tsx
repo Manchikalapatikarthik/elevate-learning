@@ -1,4 +1,4 @@
-
+import ProjectHub from "./components/ProjectHub";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
@@ -363,7 +363,7 @@ export default function ProjectsPage() {
           </div>
 
         </section>
-
+<ProjectHub />
         {/* AREAS OF EXPLORATION */}
 
         <section className="py-16">
