@@ -34,15 +34,20 @@ function sheetWidth(percent: number) {
   return `min(${percent}%, ${760 * percent / 100}px)`;
 }
 
-function touchPair(touches: TouchList) {
-  const first = touches.item(0);
-  const second = touches.item(1);
-  if (touches.length !== 2 || !first || !second) return null;
+type Contact = Pick<PointerEvent, "clientX" | "clientY">;
+
+function pair(first: Contact, second: Contact) {
   return {
     x: (first.clientX + second.clientX) / 2,
     y: (first.clientY + second.clientY) / 2,
     distance: Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY),
   };
+}
+
+function touchPair(touches: TouchList) {
+  const first = touches.item(0);
+  const second = touches.item(1);
+  return touches.length === 2 && first && second ? pair(first, second) : null;
 }
 
 const control = "inline-flex h-11 min-w-11 items-center justify-center gap-2 border border-pencil bg-ivory px-2 text-sm text-ink hover:border-terracotta hover:text-terracotta disabled:cursor-not-allowed disabled:opacity-40";
@@ -67,6 +72,8 @@ export default function VerticalNotesReader({
   const scroller = useRef<HTMLDivElement>(null);
   const sheets = useRef<HTMLDivElement>(null);
   const pinching = useRef(false);
+  const zoomReadout = useRef<HTMLSpanElement>(null);
+  const zoomValue = useRef(100);
   const pages = useRef<(HTMLElement | null)[]>([]);
   const activePage = useRef(1);
   const frame = useRef<number | null>(null);
@@ -210,6 +217,7 @@ export default function VerticalNotesReader({
   }, [showControls]);
 
   useLayoutEffect(() => {
+    zoomValue.current = zoom;
     restoreAfterResize();
   }, [fullscreen, zoom, restoreAfterResize]);
 
@@ -217,9 +225,9 @@ export default function VerticalNotesReader({
     if (fullscreen) scroller.current?.focus({ preventScroll: true });
   }, [fullscreen]);
 
-  // Native non-passive listeners let the reader handle only two-finger gestures.
-  // One finger still pans the scroll container with the browser's usual momentum.
-  useEffect(() => {
+  // Both modes share the same zoom geometry. Fullscreen captures touch pointers
+  // before the browser can claim a pan, even if one finger lands first.
+  useLayoutEffect(() => {
     const area = scroller.current;
     const stack = sheets.current;
     if (!area || !stack) return;
@@ -233,7 +241,7 @@ export default function VerticalNotesReader({
     } | null = null;
     let pending: ReturnType<typeof touchPair> = null;
     let paint: number | null = null;
-    let currentZoom = zoom;
+    let currentZoom = zoomValue.current;
 
     function draw() {
       paint = null;
@@ -244,6 +252,7 @@ export default function VerticalNotesReader({
 
       // Update once per frame without re-rendering every scan on each move.
       stack.style.width = sheetWidth(currentZoom);
+      if (zoomReadout.current) zoomReadout.current.textContent = currentZoom + "%";
       const rect = anchor.scan.getBoundingClientRect();
       area.scrollBy({
         left: rect.left + anchor.x * rect.width - point.x,
@@ -259,21 +268,15 @@ export default function VerticalNotesReader({
       anchor = null;
       pinching.current = false;
       rememberPosition();
+      zoomValue.current = currentZoom;
+      if (zoomReadout.current) zoomReadout.current.hidden = true;
       setZoom(currentZoom);
       trackPage();
     }
 
-    function start(event: TouchEvent) {
-      if (event.touches.length !== 2) {
-        finish();
-        return;
-      }
-      const point = touchPair(event.touches);
-      if (!point || point.distance < 1 || !area) return;
-      for (let i = 0; i < 2; i++) {
-        const target = event.touches.item(i)?.target;
-        if (!(target instanceof Node) || !area.contains(target)) return;
-      }
+    function begin(point: ReturnType<typeof pair>) {
+      if (point.distance < 1) return;
+      currentZoom = zoomValue.current;
       // Anchor to the scan under the midpoint, even far down a combined set.
       // Captions and gaps have fixed heights and must not scale with the scan.
       let low = 0;
@@ -289,7 +292,6 @@ export default function VerticalNotesReader({
       if (!scan) return;
       const rect = scan.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      if (event.cancelable) event.preventDefault();
       pinching.current = true;
       anchor = {
         scan, distance: point.distance, zoom: currentZoom,
@@ -297,13 +299,145 @@ export default function VerticalNotesReader({
         y: (point.y - rect.top) / rect.height,
       };
       if (fullscreen) hideControls();
+      if (zoomReadout.current) {
+        zoomReadout.current.textContent = currentZoom + "%";
+        zoomReadout.current.hidden = false;
+      }
+    }
+
+    function queue(point: ReturnType<typeof pair> | null) {
+      if (!anchor || !point) return;
+      pending = point;
+      if (paint === null) paint = requestAnimationFrame(draw);
+    }
+
+    if (fullscreen && "PointerEvent" in window) {
+      const viewport = area;
+      const contacts = new Map<number, Contact>();
+      let dragged = false;
+      let inertia = 0;
+      let lastTime = 0;
+      let vx = 0, vy = 0;
+
+      function coast(time: number) {
+        const dt = Math.min(32, Math.max(0, time - lastTime));
+        lastTime = time;
+        const decay = Math.exp(-dt / 185);
+        vx *= decay;
+        vy *= decay;
+        if (Math.hypot(vx, vy) < 0.04) return;
+        viewport.scrollBy(vx * dt, vy * dt);
+        inertia = requestAnimationFrame(coast);
+      }
+
+      function down(event: PointerEvent) {
+        if (event.pointerType !== "touch") {
+          dragged = false;
+          return;
+        }
+        if ((event.target as Element).closest("button, a, input")) return;
+        cancelAnimationFrame(inertia);
+        vx = vy = 0;
+        lastTime = performance.now();
+        contacts.set(event.pointerId, event);
+        viewport.setPointerCapture(event.pointerId);
+        if (contacts.size === 1) dragged = false;
+        if (contacts.size === 2) {
+          dragged = true;
+          const [a, b] = Array.from(contacts.values());
+          if (a && b) begin(pair(a, b));
+        }
+      }
+
+      function drag(event: PointerEvent) {
+        const prev = contacts.get(event.pointerId);
+        if (!prev) return;
+        const dx = prev.clientX - event.clientX;
+        const dy = prev.clientY - event.clientY;
+        if (!dragged && Math.hypot(dx, dy) < 4) return;
+        contacts.set(event.pointerId, event);
+        if (contacts.size === 2) {
+          const [a, b] = Array.from(contacts.values());
+          if (a && b) queue(pair(a, b));
+          return;
+        }
+        if (contacts.size !== 1) return;
+        if (!dragged) hideControls();
+        dragged = true;
+        viewport.scrollBy(dx, dy);
+        const now = performance.now();
+        const dt = Math.max(8, now - lastTime);
+        vx = 0.6 * vx + 0.4 * dx / dt;
+        vy = 0.6 * vy + 0.4 * dy / dt;
+        lastTime = now;
+      }
+
+      function up(event: PointerEvent) {
+        if (!contacts.delete(event.pointerId)) return;
+        if (anchor && contacts.size < 2) {
+          finish();
+          vx = vy = 0;
+          lastTime = performance.now();
+        }
+        if (!contacts.size && dragged && event.type === "pointerup" && performance.now() - lastTime < 75) {
+          inertia = requestAnimationFrame(coast);
+        }
+      }
+
+      function ignoreDragClick(event: MouseEvent) {
+        if (!dragged || !event.detail) return;
+        event.preventDefault();
+        event.stopPropagation();
+      }
+
+      function stop() {
+        contacts.clear();
+        cancelAnimationFrame(inertia);
+        finish();
+      }
+      viewport.addEventListener("pointerdown", down);
+      viewport.addEventListener("pointermove", drag);
+      viewport.addEventListener("pointerup", up);
+      viewport.addEventListener("pointercancel", up);
+      viewport.addEventListener("lostpointercapture", up);
+      viewport.addEventListener("click", ignoreDragClick, true);
+      window.addEventListener("blur", stop);
+      return () => {
+        viewport.removeEventListener("pointerdown", down);
+        viewport.removeEventListener("pointermove", drag);
+        viewport.removeEventListener("pointerup", up);
+        viewport.removeEventListener("pointercancel", up);
+        viewport.removeEventListener("lostpointercapture", up);
+        viewport.removeEventListener("click", ignoreDragClick, true);
+        window.removeEventListener("blur", stop);
+        cancelAnimationFrame(inertia);
+        if (paint !== null) cancelAnimationFrame(paint);
+        if (anchor) stack.style.width = sheetWidth(zoomValue.current);
+        pinching.current = false;
+      };
+    }
+
+    // Normal view keeps native one-finger scrolling. Also used on browsers
+    // without pointer events.
+    function start(event: TouchEvent) {
+      if (event.touches.length !== 2) {
+        finish();
+        return;
+      }
+      const point = touchPair(event.touches);
+      if (!point || point.distance < 1 || !area) return;
+      for (let i = 0; i < 2; i++) {
+        const target = event.touches.item(i)?.target;
+        if (!(target instanceof Node) || !area.contains(target)) return;
+      }
+      if (event.cancelable) event.preventDefault();
+      begin(point);
     }
 
     function move(event: TouchEvent) {
       if (!anchor) return;
       if (event.cancelable) event.preventDefault();
-      pending = touchPair(event.touches);
-      if (pending && paint === null) paint = requestAnimationFrame(draw);
+      queue(touchPair(event.touches));
     }
 
     area.addEventListener("touchstart", start, { passive: false });
@@ -316,10 +450,10 @@ export default function VerticalNotesReader({
       area.removeEventListener("touchend", finish);
       area.removeEventListener("touchcancel", finish);
       if (paint !== null) cancelAnimationFrame(paint);
-      if (anchor) stack.style.width = sheetWidth(zoom);
+      if (anchor) stack.style.width = sheetWidth(zoomValue.current);
       pinching.current = false;
     };
-  }, [fullscreen, hideControls, rememberPosition, totalPages, trackPage, zoom]);
+  }, [fullscreen, hideControls, rememberPosition, totalPages, trackPage]);
 
   function changeZoom(value: number) {
     const next = clampZoom(value);
@@ -446,7 +580,7 @@ export default function VerticalNotesReader({
           else showControls();
         } : undefined}
         className={`min-h-0 overflow-auto overscroll-contain bg-[#E8E3D8] ${fullscreen ? "flex-1 outline-none" : "h-[72dvh] min-h-[280px] max-h-[900px]"}`}
-        style={{ scrollBehavior: "auto", overflowAnchor: "none", touchAction: "pan-x pan-y" }}
+        style={{ scrollBehavior: "auto", overflowAnchor: "none", touchAction: fullscreen && typeof PointerEvent !== "undefined" ? "none" : "pan-x pan-y", userSelect: fullscreen ? "none" : undefined }}
       >
         {/* Stable portrait frames allow lazy loading without shifting page positions. */}
         <div ref={sheets} className={`mx-auto box-border ${fullscreen ? "" : "px-2 py-3 sm:px-5"}`} style={{ width: sheetWidth(zoom) }}>
@@ -475,6 +609,14 @@ export default function VerticalNotesReader({
           })}
         </div>
       </div>
+      {fullscreen && (
+        <span
+          ref={zoomReadout}
+          hidden
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-8 left-1/2 z-10 -translate-x-1/2 rounded-full bg-ink/85 px-3 py-1 text-sm tabular-nums text-white"
+        />
+      )}
       {fullscreen && (
         <div
           ref={toolbar}
