@@ -23,6 +23,28 @@ type Props = Source & {
   extension?: string;
 };
 
+const MIN_ZOOM = 50;
+const MAX_ZOOM = 300;
+
+function clampZoom(value: number) {
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(value)));
+}
+
+function sheetWidth(percent: number) {
+  return `min(${percent}%, ${760 * percent / 100}px)`;
+}
+
+function touchPair(touches: TouchList) {
+  const first = touches.item(0);
+  const second = touches.item(1);
+  if (touches.length !== 2 || !first || !second) return null;
+  return {
+    x: (first.clientX + second.clientX) / 2,
+    y: (first.clientY + second.clientY) / 2,
+    distance: Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY),
+  };
+}
+
 const control = "inline-flex h-11 min-w-11 items-center justify-center gap-2 border border-pencil bg-ivory px-2 text-sm text-ink hover:border-terracotta hover:text-terracotta disabled:cursor-not-allowed disabled:opacity-40";
 
 const compact = "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-pencil focus-visible:outline-2 focus-visible:outline-terracotta disabled:opacity-35";
@@ -43,6 +65,8 @@ export default function VerticalNotesReader({
   const [failed, setFailed] = useState<Set<number>>(() => new Set());
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  const sheets = useRef<HTMLDivElement>(null);
+  const pinching = useRef(false);
   const pages = useRef<(HTMLElement | null)[]>([]);
   const activePage = useRef(1);
   const frame = useRef<number | null>(null);
@@ -106,6 +130,7 @@ export default function VerticalNotesReader({
   }, [page, ready, storageKey]);
 
   const restoreAfterResize = useCallback(() => {
+    if (pinching.current) return false;
     const width = pages.current[0]?.getBoundingClientRect().width;
     const saved = position.current;
     if (!width || !saved.width || width === saved.width) return false;
@@ -126,7 +151,7 @@ export default function VerticalNotesReader({
     frame.current = requestAnimationFrame(() => {
       frame.current = null;
       const area = scroller.current;
-      if (!area || restoreAfterResize()) return;
+      if (!area || pinching.current || restoreAfterResize()) return;
       if (area.scrollHeight > area.clientHeight && area.scrollHeight - area.clientHeight - area.scrollTop <= 3) {
         updatePage(totalPages);
         rememberPosition();
@@ -192,8 +217,112 @@ export default function VerticalNotesReader({
     if (fullscreen) scroller.current?.focus({ preventScroll: true });
   }, [fullscreen]);
 
+  // Native non-passive listeners let the reader handle only two-finger gestures.
+  // One finger still pans the scroll container with the browser's usual momentum.
+  useEffect(() => {
+    const area = scroller.current;
+    const stack = sheets.current;
+    if (!area || !stack) return;
+
+    let anchor: {
+      scan: Element;
+      x: number;
+      y: number;
+      distance: number;
+      zoom: number;
+    } | null = null;
+    let pending: ReturnType<typeof touchPair> = null;
+    let paint: number | null = null;
+    let currentZoom = zoom;
+
+    function draw() {
+      paint = null;
+      if (!pending || !anchor || !stack || !area) return;
+      const point = pending;
+      pending = null;
+      currentZoom = clampZoom(anchor.zoom * point.distance / anchor.distance);
+
+      // Update once per frame without re-rendering every scan on each move.
+      stack.style.width = sheetWidth(currentZoom);
+      const rect = anchor.scan.getBoundingClientRect();
+      area.scrollBy({
+        left: rect.left + anchor.x * rect.width - point.x,
+        top: rect.top + anchor.y * rect.height - point.y,
+        behavior: "instant",
+      });
+    }
+
+    function finish() {
+      if (!anchor) return;
+      if (paint !== null) cancelAnimationFrame(paint);
+      draw();
+      anchor = null;
+      pinching.current = false;
+      rememberPosition();
+      setZoom(currentZoom);
+      trackPage();
+    }
+
+    function start(event: TouchEvent) {
+      if (event.touches.length !== 2) {
+        finish();
+        return;
+      }
+      const point = touchPair(event.touches);
+      if (!point || point.distance < 1 || !area) return;
+      for (let i = 0; i < 2; i++) {
+        const target = event.touches.item(i)?.target;
+        if (!(target instanceof Node) || !area.contains(target)) return;
+      }
+      // Anchor to the scan under the midpoint, even far down a combined set.
+      // Captions and gaps have fixed heights and must not scale with the scan.
+      let low = 0;
+      let high = totalPages - 1;
+      while (low < high) {
+        const mid = Math.floor((low + high) / 2);
+        const bounds = pages.current[mid]?.getBoundingClientRect();
+        if (!bounds) return;
+        if (bounds.bottom < point.y) low = mid + 1;
+        else high = mid;
+      }
+      const scan = pages.current[low]?.firstElementChild;
+      if (!scan) return;
+      const rect = scan.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      if (event.cancelable) event.preventDefault();
+      pinching.current = true;
+      anchor = {
+        scan, distance: point.distance, zoom: currentZoom,
+        x: (point.x - rect.left) / rect.width,
+        y: (point.y - rect.top) / rect.height,
+      };
+      if (fullscreen) hideControls();
+    }
+
+    function move(event: TouchEvent) {
+      if (!anchor) return;
+      if (event.cancelable) event.preventDefault();
+      pending = touchPair(event.touches);
+      if (pending && paint === null) paint = requestAnimationFrame(draw);
+    }
+
+    area.addEventListener("touchstart", start, { passive: false });
+    area.addEventListener("touchmove", move, { passive: false });
+    area.addEventListener("touchend", finish);
+    area.addEventListener("touchcancel", finish);
+    return () => {
+      area.removeEventListener("touchstart", start);
+      area.removeEventListener("touchmove", move);
+      area.removeEventListener("touchend", finish);
+      area.removeEventListener("touchcancel", finish);
+      if (paint !== null) cancelAnimationFrame(paint);
+      if (anchor) stack.style.width = sheetWidth(zoom);
+      pinching.current = false;
+    };
+  }, [fullscreen, hideControls, rememberPosition, totalPages, trackPage, zoom]);
+
   function changeZoom(value: number) {
-    const next = Math.min(200, Math.max(50, value));
+    const next = clampZoom(value);
     if (next === zoom) return;
     rememberPosition();
     setZoom(next);
@@ -296,9 +425,9 @@ export default function VerticalNotesReader({
           <button type="button" className={control} onClick={() => goTo(page + 1)} disabled={page >= totalPages} aria-label="Next page"><ChevronRight size={18} /></button>
         </div>
         <div className="flex flex-wrap items-center gap-1">
-          <button type="button" className={control} onClick={() => changeZoom(zoom - 10)} disabled={zoom <= 50} aria-label="Zoom out"><ZoomOut size={18} /></button>
+          <button type="button" className={control} onClick={() => changeZoom(zoom - 10)} disabled={zoom <= MIN_ZOOM} aria-label="Zoom out"><ZoomOut size={18} /></button>
           <button type="button" className={`${control} min-w-14 tabular-nums`} onClick={() => changeZoom(100)} aria-label={`Reset zoom, currently ${zoom} percent`}>{zoom}%</button>
-          <button type="button" className={control} onClick={() => changeZoom(zoom + 10)} disabled={zoom >= 200} aria-label="Zoom in"><ZoomIn size={18} /></button>
+          <button type="button" className={control} onClick={() => changeZoom(zoom + 10)} disabled={zoom >= MAX_ZOOM} aria-label="Zoom in"><ZoomIn size={18} /></button>
           <button type="button" className={control} onClick={toggleFullscreen} aria-label="Enter fullscreen"><Maximize size={18} /></button>
         </div>
       </div>
@@ -307,7 +436,7 @@ export default function VerticalNotesReader({
         ref={scroller}
         tabIndex={0}
         role="region"
-        aria-label={`${title} scrolling notes. Use arrow keys to scroll, left and right to change page.${fullscreen ? " Tap or press Enter to toggle controls." : ""}`}
+        aria-label={`${title} scrolling notes. Pinch with two fingers to zoom. Use arrow keys to scroll, left and right to change page.${fullscreen ? " Tap or press Enter to toggle controls." : ""}`}
         onScroll={trackPage}
         onTouchMove={fullscreen && controlsVisible ? hideControls : undefined}
         onWheel={fullscreen && controlsVisible ? hideControls : undefined}
@@ -317,10 +446,10 @@ export default function VerticalNotesReader({
           else showControls();
         } : undefined}
         className={`min-h-0 overflow-auto overscroll-contain bg-[#E8E3D8] ${fullscreen ? "flex-1 outline-none" : "h-[72dvh] min-h-[280px] max-h-[900px]"}`}
-        style={{ scrollBehavior: "auto", overflowAnchor: "none" }}
+        style={{ scrollBehavior: "auto", overflowAnchor: "none", touchAction: "pan-x pan-y" }}
       >
         {/* Stable portrait frames allow lazy loading without shifting page positions. */}
-        <div className={`mx-auto box-border ${fullscreen ? "" : "px-2 py-3 sm:px-5"}`} style={{ width: `min(${zoom}%, ${760 * zoom / 100}px)` }}>
+        <div ref={sheets} className={`mx-auto box-border ${fullscreen ? "" : "px-2 py-3 sm:px-5"}`} style={{ width: sheetWidth(zoom) }}>
           {Array.from({ length: totalPages }, (_, i) => {
             const n = i + 1;
             const src = imageSources !== undefined
@@ -372,9 +501,9 @@ export default function VerticalNotesReader({
           </form>
           <button type="button" className={compact} onClick={() => goTo(page + 1)} disabled={page >= totalPages} aria-label="Next page"><ChevronRight size={19} /></button>
           {unitPicker}
-          <button type="button" className={compact} onClick={() => changeZoom(zoom - 10)} disabled={zoom <= 50} aria-label="Zoom out"><ZoomOut size={19} /></button>
+          <button type="button" className={compact} onClick={() => changeZoom(zoom - 10)} disabled={zoom <= MIN_ZOOM} aria-label="Zoom out"><ZoomOut size={19} /></button>
           <button type="button" className={`${compact} text-xs tabular-nums ${units.length ? "max-[400px]:hidden" : "max-[350px]:hidden"}`} onClick={() => changeZoom(100)} aria-label={`Reset zoom, currently ${zoom} percent`}>{zoom}%</button>
-          <button type="button" className={compact} onClick={() => changeZoom(zoom + 10)} disabled={zoom >= 200} aria-label="Zoom in"><ZoomIn size={19} /></button>
+          <button type="button" className={compact} onClick={() => changeZoom(zoom + 10)} disabled={zoom >= MAX_ZOOM} aria-label="Zoom in"><ZoomIn size={19} /></button>
           <button type="button" className={`${compact} text-terracotta`} onClick={toggleFullscreen} aria-label="Exit fullscreen"><Minimize size={19} /></button>
         </div>
       )}
