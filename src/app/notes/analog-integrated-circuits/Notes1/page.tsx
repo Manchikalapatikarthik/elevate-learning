@@ -7,7 +7,7 @@ const title = "Analog Integrated Circuits – Notes Set 1 Handwritten Notes";
 
 const description = "Read 64 pages of handwritten Analog Integrated Circuits notes on ELEVIT with vertical scrolling, zoom and saved reading position.";
 
-const pageUrl = "https://elevateorbit.in/notes/analog-integrated-circuits/Notes1";
+const pageUrl = "https://www.elevateorbit.in/notes/analog-integrated-circuits/Notes1";
 
 export const metadata: Metadata = {
   title,

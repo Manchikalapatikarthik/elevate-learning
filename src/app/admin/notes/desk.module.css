@@ -1,0 +1,96 @@
+.desk {
+  background: #faf6ee;
+  color: #1b1f3b;
+  min-height: 100vh;
+  padding: clamp(18px, 5vw, 80px);
+  font: 16px/1.55 system-ui;
+}
+.desk h1,
+.desk h2,
+.desk h3 {
+  font: bold 1.6rem Georgia;
+  margin: 15px 0;
+}
+.desk h1 {
+  font-size: clamp(34px, 5vw, 60px);
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 24px;
+  align-items: start;
+}
+.grid form,
+.grid aside {
+  background: white;
+  border: 1px solid #1b1f3b;
+  border-radius: 18px;
+  padding: clamp(14px, 3vw, 32px);
+  overflow-wrap: anywhere;
+}
+.grid fieldset {
+  min-width: 0;
+}
+.grid label {
+  display: block;
+  font-weight: 600;
+  margin: 14px 0;
+}
+.grid input,
+.grid select,
+.grid textarea {
+  display: block;
+  border: 1px solid #989ab0;
+  background: #fff;
+  color: #1b1f3b;
+  width: 100%;
+  padding: 12px;
+  margin-top: 4px;
+  border-radius: 8px;
+  font-weight: 400;
+}
+.grid button {
+  background: #1b1f3b;
+  color: white;
+  border-radius: 9px;
+  padding: 11px 15px;
+  margin: 14px 8px 6px 0;
+  cursor: pointer;
+}
+.grid button[value="publish"] {
+  background: #a23f13;
+}
+.grid button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.grid article {
+  border-top: 1px solid #ccc;
+  margin-top: 18px;
+  padding-top: 16px;
+}
+.strip {
+  display: flex;
+  overflow: auto;
+  gap: 10px;
+  text-align: center;
+}
+.strip a {
+  flex: 0 0 108px;
+}
+.strip img {
+  width: 108px;
+  height: 144px;
+  object-fit: contain;
+  background: #faf6ee;
+}
+.grid p[role="status"] {
+  color: #88360e;
+  font-weight: bold;
+}
+@media (max-width: 760px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

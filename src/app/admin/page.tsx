@@ -74,7 +74,7 @@ const workspaces = [
     icon: FileText,
     href: "/admin/notes",
     color: "#3566A2",
-    available: false,
+    available: true,
   },
   {
     title: "Uploads",

@@ -7,7 +7,7 @@ const title = "Electrical Technology – Notes Set 1 Handwritten Notes";
 
 const description = "Read 42 pages of handwritten Electrical Technology notes on ELEVIT with vertical scrolling, zoom and saved reading position.";
 
-const pageUrl = "https://elevateorbit.in/notes/electrical-technology/Notes1";
+const pageUrl = "https://www.elevateorbit.in/notes/electrical-technology/Notes1";
 
 export const metadata: Metadata = {
   title,

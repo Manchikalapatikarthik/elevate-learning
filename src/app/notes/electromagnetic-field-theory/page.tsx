@@ -1,3 +1,5 @@
+import { additions } from "@/lib/publishedBooks";
+export const dynamic = "force-dynamic";
 import type { Metadata } from "next";
 
 import SubjectPage from "../../components/SubjectPage";
@@ -7,7 +9,7 @@ const title = "Electromagnetic Field Theory Notes";
 
 const description = "Explore handwritten Electromagnetic Field Theory notes and engineering study resources on ELEVIT.";
 
-const pageUrl = "https://elevateorbit.in/notes/electromagnetic-field-theory";
+const pageUrl = "https://www.elevateorbit.in/notes/electromagnetic-field-theory";
 
 export const metadata: Metadata = {
   title,
@@ -38,7 +40,7 @@ export const metadata: Metadata = {
 };
 
 
-export default function SubjectLandingPage() {
+export default async function SubjectLandingPage() {
   return (
     <SubjectPage
       title={"Electromagnetic Field Theory"}
@@ -69,7 +71,7 @@ export default function SubjectLandingPage() {
     "description": "Practise what you have learned.",
     "type": "assignment"
   }
-]}
+, ...await additions("electromagnetic-field-theory")]}
     />
   );
 }

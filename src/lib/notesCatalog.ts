@@ -3,6 +3,7 @@ export type NoteSubject = {
   name: string;
   semester: string;
   route?: string;
+  preview?: string;
   aliases?: string[];
 };
 

@@ -7,7 +7,7 @@ const title = "Computer Networks – Notes Set 1 Handwritten Notes";
 
 const description = "Read 95 pages of handwritten Computer Networks notes on ELEVIT with vertical scrolling, zoom and saved reading position.";
 
-const pageUrl = "https://elevateorbit.in/notes/computer-networks/Notes1";
+const pageUrl = "https://www.elevateorbit.in/notes/computer-networks/Notes1";
 
 export const metadata: Metadata = {
   title,

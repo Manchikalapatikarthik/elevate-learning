@@ -7,7 +7,7 @@ const title = "Electromagnetic Field Theory – Notes Set 1 Handwritten Notes";
 
 const description = "Read 30 pages of handwritten Electromagnetic Field Theory notes on ELEVIT with vertical scrolling, zoom and saved reading position.";
 
-const pageUrl = "https://elevateorbit.in/notes/electromagnetic-field-theory/Notes1";
+const pageUrl = "https://www.elevateorbit.in/notes/electromagnetic-field-theory/Notes1";
 
 export const metadata: Metadata = {
   title,

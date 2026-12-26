@@ -17,7 +17,7 @@ import Footer from "../components/Footer";
    JOURNAL METADATA
 ========================================== */
 
-const BASE_URL = "https://elevateorbit.in";
+const BASE_URL = "https://www.elevateorbit.in";
 
 const title = "Journal";
 

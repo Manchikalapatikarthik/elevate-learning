@@ -1,3 +1,5 @@
+import { additions } from "@/lib/publishedBooks";
+export const dynamic = "force-dynamic";
 import type { Metadata } from "next";
 
 import SubjectPage from "../../components/SubjectPage";
@@ -7,7 +9,7 @@ const title = "Chemistry Notes";
 
 const description = "Explore handwritten Chemistry notes and engineering study resources on ELEVIT.";
 
-const pageUrl = "https://elevateorbit.in/notes/chemistry";
+const pageUrl = "https://www.elevateorbit.in/notes/chemistry";
 
 export const metadata: Metadata = {
   title,
@@ -38,7 +40,7 @@ export const metadata: Metadata = {
 };
 
 
-export default function SubjectLandingPage() {
+export default async function SubjectLandingPage() {
   return (
     <SubjectPage
       title={"Chemistry"}
@@ -69,7 +71,7 @@ export default function SubjectLandingPage() {
     "description": "Practise what you have learned.",
     "type": "assignment"
   }
-]}
+, ...await additions("chemistry")]}
     />
   );
 }

@@ -28,7 +28,7 @@ import Footer from "../../components/Footer";
 
 export const dynamic = "force-dynamic";
 
-const BASE_URL = "https://elevateorbit.in";
+const BASE_URL = "https://www.elevateorbit.in";
 
 type Params = Promise<{
   slug: string;

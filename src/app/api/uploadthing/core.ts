@@ -35,6 +35,9 @@ async function verifyArticleAdmin(req: Request) {
 }
 
 export const ourFileRouter = {
+  adminNotePages: f({image:{maxFileSize:"4MB",maxFileCount:6}})
+    .middleware(async ({req})=>({uid:(await verifyArticleAdmin(req)).uid}))
+    .onUploadComplete(async ({file})=>({url:file.ufsUrl})),
   // Existing student uploader — preserved
   noteUploader: f({
     image: {

@@ -1,3 +1,5 @@
+import { additions } from "@/lib/publishedBooks";
+export const dynamic = "force-dynamic";
 import type { Metadata } from "next";
 
 import SubjectPage from "../../components/SubjectPage";
@@ -7,7 +9,7 @@ const title = "Microprocessor and Microcontroller Notes";
 
 const description = "Explore handwritten Microprocessor and Microcontroller notes and engineering study resources on ELEVIT.";
 
-const pageUrl = "https://elevateorbit.in/notes/microprocessor-and-microcontroller";
+const pageUrl = "https://www.elevateorbit.in/notes/microprocessor-and-microcontroller";
 
 export const metadata: Metadata = {
   title,
@@ -38,7 +40,7 @@ export const metadata: Metadata = {
 };
 
 
-export default function SubjectLandingPage() {
+export default async function SubjectLandingPage() {
   return (
     <SubjectPage
       title={"Microprocessor and Microcontroller"}
@@ -79,7 +81,7 @@ export default function SubjectLandingPage() {
     "description": "Practise what you have learned.",
     "type": "assignment"
   }
-]}
+, ...await additions("microprocessor-and-microcontroller")]}
     />
   );
 }

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUp, BookOpen, Clock3, Cpu, Sparkles } from "lucide-react";
 import Navbar from "../../../components/Navbar";
 
-const BASE_URL = "https://elevateorbit.in";
+const BASE_URL = "https://www.elevateorbit.in";
 const PAGE_URL = `${BASE_URL}/notes/cmos-vlsi-design/unit-5`;
 
 export const metadata: Metadata = {

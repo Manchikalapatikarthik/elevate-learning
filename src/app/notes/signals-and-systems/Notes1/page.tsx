@@ -7,7 +7,7 @@ const title = "Signals and Systems – Notes Set 1 Handwritten Notes";
 
 const description = "Read 48 pages of handwritten Signals and Systems notes on ELEVIT with vertical scrolling, zoom and saved reading position.";
 
-const pageUrl = "https://elevateorbit.in/notes/signals-and-systems/Notes1";
+const pageUrl = "https://www.elevateorbit.in/notes/signals-and-systems/Notes1";
 
 export const metadata: Metadata = {
   title,

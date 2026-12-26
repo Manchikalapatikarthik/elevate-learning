@@ -1,3 +1,5 @@
+import { additions } from "@/lib/publishedBooks";
+export const dynamic = "force-dynamic";
 import type { Metadata } from "next";
 
 import SubjectPage from "../../components/SubjectPage";
@@ -7,7 +9,7 @@ const title = "Electrical Circuits and Network Analysis Notes";
 
 const description = "Explore handwritten Electrical Circuits and Network Analysis notes and engineering study resources on ELEVIT.";
 
-const pageUrl = "https://elevateorbit.in/notes/electrical-circuits-and-network-analysis";
+const pageUrl = "https://www.elevateorbit.in/notes/electrical-circuits-and-network-analysis";
 
 export const metadata: Metadata = {
   title,
@@ -38,7 +40,7 @@ export const metadata: Metadata = {
 };
 
 
-export default function SubjectLandingPage() {
+export default async function SubjectLandingPage() {
   return (
     <SubjectPage
       title={"Electrical Circuits and Network Analysis"}
@@ -69,7 +71,7 @@ export default function SubjectLandingPage() {
     "description": "Practise what you have learned.",
     "type": "assignment"
   }
-]}
+, ...await additions("electrical-circuits-and-network-analysis")]}
     />
   );
 }

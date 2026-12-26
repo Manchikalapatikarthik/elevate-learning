@@ -7,7 +7,7 @@ const title = "Electronic Devices – Notes Set 1 Handwritten Notes";
 
 const description = "Read 47 pages of handwritten Electronic Devices notes on ELEVIT with vertical scrolling, zoom and saved reading position.";
 
-const pageUrl = "https://elevateorbit.in/notes/electronic-devices/Notes1";
+const pageUrl = "https://www.elevateorbit.in/notes/electronic-devices/Notes1";
 
 export const metadata: Metadata = {
   title,

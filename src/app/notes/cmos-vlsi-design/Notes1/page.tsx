@@ -7,7 +7,7 @@ const title = "CMOS VLSI Design – Notes Set 1 Handwritten Notes";
 
 const description = "Read 140 pages of handwritten CMOS VLSI Design notes on ELEVIT with vertical scrolling, zoom and saved reading position.";
 
-const pageUrl = "https://elevateorbit.in/notes/cmos-vlsi-design/Notes1";
+const pageUrl = "https://www.elevateorbit.in/notes/cmos-vlsi-design/Notes1";
 
 export const metadata: Metadata = {
   title,

@@ -7,7 +7,7 @@ const title = "Control Systems – Notes Set 1 Handwritten Notes";
 
 const description = "Read 94 pages of handwritten Control Systems notes on ELEVIT with vertical scrolling, zoom and saved reading position.";
 
-const pageUrl = "https://elevateorbit.in/notes/control-systems/Notes1";
+const pageUrl = "https://www.elevateorbit.in/notes/control-systems/Notes1";
 
 export const metadata: Metadata = {
   title,

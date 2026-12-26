@@ -298,7 +298,7 @@ function NotebookCard({
               <div className="relative h-full w-full">
 
                 <Image
-                  src={resource.previewSrc!}
+                  unoptimized={resource.previewSrc!.startsWith("https://")} src={resource.previewSrc!}
                   alt={`${subject} handwritten notes preview`}
                   fill
                   sizes="(max-width: 768px) 200px, 250px"

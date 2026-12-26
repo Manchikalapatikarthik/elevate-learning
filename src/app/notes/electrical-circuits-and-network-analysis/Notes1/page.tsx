@@ -7,7 +7,7 @@ const title = "Electrical Circuits and Network Analysis – Notes Set 1 Handwrit
 
 const description = "Read 45 pages of handwritten Electrical Circuits and Network Analysis notes on ELEVIT with vertical scrolling, zoom and saved reading position.";
 
-const pageUrl = "https://elevateorbit.in/notes/electrical-circuits-and-network-analysis/Notes1";
+const pageUrl = "https://www.elevateorbit.in/notes/electrical-circuits-and-network-analysis/Notes1";
 
 export const metadata: Metadata = {
   title,

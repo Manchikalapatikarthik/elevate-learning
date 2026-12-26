@@ -7,7 +7,7 @@ const title = "Chemistry – Notes Set 1 Handwritten Notes";
 
 const description = "Read 45 pages of handwritten Chemistry notes on ELEVIT with vertical scrolling, zoom and saved reading position.";
 
-const pageUrl = "https://elevateorbit.in/notes/chemistry/Notes1";
+const pageUrl = "https://www.elevateorbit.in/notes/chemistry/Notes1";
 
 export const metadata: Metadata = {
   title,

@@ -7,7 +7,7 @@ const title = "Smart Antenna Systems – Notes Set 1 Handwritten Notes";
 
 const description = "Read 98 pages of handwritten Smart Antenna Systems notes on ELEVIT with vertical scrolling, zoom and saved reading position.";
 
-const pageUrl = "https://elevateorbit.in/notes/smart-antenna-systems/Notes1";
+const pageUrl = "https://www.elevateorbit.in/notes/smart-antenna-systems/Notes1";
 
 export const metadata: Metadata = {
   title,

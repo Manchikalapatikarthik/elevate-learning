@@ -61,7 +61,7 @@ export default function CombinedNotesPage({
     publisher: {
       "@type": "Organization",
       name: "ELEVIT",
-      url: "https://elevateorbit.in",
+      url: "https://www.elevateorbit.in",
     },
   };
 

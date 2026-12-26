@@ -1,3 +1,5 @@
+import { additions } from "@/lib/publishedBooks";
+export const dynamic = "force-dynamic";
 import type { Metadata } from "next";
 
 import SubjectPage from "../../components/SubjectPage";
@@ -7,7 +9,7 @@ const title = "CMOS VLSI Design Notes";
 
 const description = "Explore handwritten CMOS VLSI Design notes and engineering study resources on ELEVIT.";
 
-const pageUrl = "https://elevateorbit.in/notes/cmos-vlsi-design";
+const pageUrl = "https://www.elevateorbit.in/notes/cmos-vlsi-design";
 
 export const metadata: Metadata = {
   title,
@@ -38,7 +40,7 @@ export const metadata: Metadata = {
 };
 
 
-export default function SubjectLandingPage() {
+export default async function SubjectLandingPage() {
   return (
     <SubjectPage
       title={"CMOS VLSI Design"}
@@ -69,7 +71,7 @@ export default function SubjectLandingPage() {
     "description": "Practise what you have learned.",
     "type": "assignment"
   }
-]}
+, ...await additions("cmos-vlsi-design")]}
     />
   );
 }

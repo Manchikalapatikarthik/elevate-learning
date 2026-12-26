@@ -7,7 +7,7 @@ const title = "Microprocessor and Microcontroller – Notes Set 2 Handwritten No
 
 const description = "Read 34 pages of handwritten Microprocessor and Microcontroller notes on ELEVIT with vertical scrolling, zoom and saved reading position.";
 
-const pageUrl = "https://elevateorbit.in/notes/microprocessor-and-microcontroller/Notes2";
+const pageUrl = "https://www.elevateorbit.in/notes/microprocessor-and-microcontroller/Notes2";
 
 export const metadata: Metadata = {
   title,
